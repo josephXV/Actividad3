@@ -32,8 +32,11 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
-php artisan serve
 ```
+
+Este proyecto **solo atiende por HTTPS** (`BASIC_AUTH_REQUIRE_HTTPS=true` por defecto): si se abre
+`php artisan serve` directamente por HTTP, todas las rutas responden **403** `https_requerido`. Para
+ejecutarlo siga la sección [8. Ejecutar por HTTPS](#8-ejecutar-por-https).
 
 Usuarios de prueba creados por el seeder (contraseña = valor de `DEMO_USER_PASSWORD`, o `password`
 si se deja vacío):
@@ -48,7 +51,7 @@ si se deja vacío):
 | Variable `.env` | Uso |
 |---|---|
 | `BASIC_AUTH_REALM` | Nombre del espacio protegido anunciado en `WWW-Authenticate` (por defecto `api-academica`) |
-| `BASIC_AUTH_REQUIRE_HTTPS` | `true` = toda solicitud que no llegue por HTTPS se rechaza con **403** antes de leer las credenciales. Si no se define, vale `true` solo cuando `APP_ENV=production` |
+| `BASIC_AUTH_REQUIRE_HTTPS` | `true` (valor por defecto y el de `.env.example`) = toda solicitud que no llegue por HTTPS se rechaza con **403** antes de leer las credenciales. Ponerlo en `false` solo para depurar, nunca para la demostración |
 | `BASIC_AUTH_MAX_INTENTOS` | Intentos fallidos por IP permitidos en 60 s antes de responder **429** (por defecto 10) |
 | `DEMO_USER_PASSWORD` | Contraseña ficticia de los usuarios del seeder |
 
@@ -68,7 +71,9 @@ mecanismo: la "credencial" es la contraseña de cada usuario, guardada con hash.
 
 ### Validación (`AutenticacionBasica::handle`)
 
-1. Si `BASIC_AUTH_REQUIRE_HTTPS` está activo y la solicitud no es HTTPS → **403** `https_requerido`.
+1. Si la solicitud no es HTTPS (y `BASIC_AUTH_REQUIRE_HTTPS` está activo, que es el valor por
+   defecto) → **403** `https_requerido`, sin desafío `WWW-Authenticate` para no invitar al cliente a
+   enviar la contraseña por ese canal.
 2. Si la IP superó `BASIC_AUTH_MAX_INTENTOS` fallos en el último minuto → **429** con `Retry-After`.
 3. Lee `Authorization`. Si falta → **401** `credenciales_ausentes`; si el esquema no es `Basic`
    (se acepta en mayúsculas o minúsculas, RFC 9110) → **401** `esquema_invalido`.
@@ -163,7 +168,7 @@ públicas conviene un mecanismo con tokens (Sanctum, JWT u OAuth 2.0).
 |---|---|
 | Contraseñas con hash bcrypt, nunca en texto plano; `password` oculto en el modelo (`#[Hidden]`) | `User` (cast `hashed`), seeder con `Hash::make` |
 | La contraseña ni el hash se devuelven en ninguna respuesta | `AuthController@me` usa `only(['id','name','email'])` (prueba `test_la_contrasena_se_guarda_con_hash_y_no_se_devuelve`) |
-| HTTPS obligatorio configurable (403 antes de leer credenciales) + `URL::forceScheme('https')` en producción | middleware + `AppServiceProvider` |
+| HTTPS obligatorio por defecto (403 antes de leer credenciales) + `URL::forceScheme('https')` en producción | middleware + `AppServiceProvider` |
 | No se registra el encabezado `Authorization` ni la contraseña: los fallos se registran solo con motivo, IP y ruta | `registrarFallo()` (prueba `test_los_fallos_se_registran_sin_credenciales`) |
 | Credenciales nunca en la URL (`https://user:pass@...` no se usa ni se documenta) | — |
 | Mismo mensaje y tiempo similar para correo inexistente y contraseña incorrecta | hash ficticio en el middleware |
@@ -172,24 +177,53 @@ públicas conviene un mecanismo con tokens (Sanctum, JWT u OAuth 2.0).
 
 ## 8. Ejecutar por HTTPS
 
-`php artisan serve` solo habla HTTP. Para probar localmente por TLS:
+`php artisan serve` solo habla HTTP, así que se pone delante un proxy TLS. La demostración completa
+va **por HTTPS de principio a fin y con verificación del certificado** (sin `-k` ni `--insecure`):
+el certificado de prueba se agrega como autoridad de confianza solo para los comandos que lo usan.
 
-1. **Herd / Valet / Laragon** con el sitio en modo seguro: `https://api-academica-basic.test/api`.
-2. **Proxy incluido en el repositorio** (Node + openssl; en Windows usar Git Bash):
-   ```bash
-   bash herramientas/https-cert.sh                       # una vez: crea herramientas/.certs/ (ignorado por Git)
-   cd Proyecto-05-Basic-Auth
-   echo "BASIC_AUTH_REQUIRE_HTTPS=true" >> .env && php artisan config:clear
-   php artisan serve --port=8001
-   node herramientas/https-proxy.js 8443 8001            # en otra terminal, desde la raíz del repositorio
-   curl -k -u admin@academica.test:password https://localhost:8443/api/me
-   ```
-   Con `BASIC_AUTH_REQUIRE_HTTPS=true`, `curl http://localhost:8001/api/me` responde **403**
-   `https_requerido`. En Postman: `base_url = https://localhost:8443/api` y desactivar
-   *Settings > SSL certificate verification* (certificado autofirmado de desarrollo).
-3. **Producción:** Nginx/Apache o balanceador con certificado de una autoridad (p. ej. Let's Encrypt),
-   redirección HTTP→HTTPS, cabecera HSTS, `APP_ENV=production` (activa `BASIC_AUTH_REQUIRE_HTTPS` y
-   `URL::forceScheme('https')`) y `trustProxies` con la IP del proxy.
+### Opción A – Proxy incluido en el repositorio (Node + openssl; en Windows usar Git Bash)
+
+Desde la **raíz** del repositorio:
+
+```bash
+bash herramientas/https-cert.sh        # una vez: crea herramientas/.certs/localhost.crt (CN y SAN localhost; ignorado por Git)
+
+# Terminal 1 – Laravel escuchando SOLO en loopback (nadie más en la red lo alcanza por HTTP)
+cd Proyecto-05-Basic-Auth
+php artisan migrate:fresh --seed
+php artisan serve --host=127.0.0.1 --port=8001
+
+# Terminal 2 – proxy HTTPS
+node herramientas/https-proxy.js 8443 8001
+
+# Terminal 3 – prueba, verificando el certificado
+curl --cacert herramientas/.certs/localhost.crt -u admin@academica.test:password https://localhost:8443/api/me
+```
+
+| Comprobación | Comando | Resultado esperado |
+|---|---|---|
+| Credenciales válidas por HTTPS | el `curl --cacert ...` anterior | 200 con `"https": true` |
+| HTTP se rechaza (sin enviar credenciales) | `curl http://127.0.0.1:8001/api/me` | 403 `https_requerido` |
+| El cliente no confía en un certificado desconocido | `curl https://localhost:8443/api/me` (sin `--cacert`) | error 60, no se envía nada |
+
+**Postman:** `base_url = https://localhost:8443/api`. Dejar activada *Settings > SSL certificate
+verification* y agregar `herramientas/.certs/localhost.crt` en *Settings > Certificates > CA
+Certificates*.
+
+**Newman:** confiar en el certificado con la variable de entorno de Node `NODE_EXTRA_CA_CERTS`
+(sección 9).
+
+### Opción B – Herd / Valet / Laragon
+
+Sitio en modo seguro (`herd secure`, o "SSL" en Laragon): `https://api-academica-basic.test/api`.
+Estas herramientas instalan su propia autoridad local de confianza, así que no hace falta `--cacert`.
+
+### Producción
+
+Nginx/Apache o balanceador con certificado de una autoridad (p. ej. Let's Encrypt), redirección del
+**sitio** HTTP→HTTPS, cabecera HSTS, `APP_ENV=production` (activa `URL::forceScheme('https')`),
+`BASIC_AUTH_REQUIRE_HTTPS=true` y `trustProxies` con la IP del proxy (en `bootstrap/app.php` solo se
+confía en `127.0.0.1`/`::1`).
 
 ## 9. Pruebas
 
@@ -208,19 +242,20 @@ php artisan test
 | La contraseña no se almacena ni devuelve en texto plano | `test_la_contrasena_se_guarda_con_hash_y_no_se_devuelve` | hash bcrypt, ausente en la respuesta |
 | Credenciales mal formadas | `test_base64_invalido_devuelve_400`, `test_credenciales_sin_dos_puntos_devuelven_400`, `test_correo_vacio_devuelve_400`, `test_esquema_distinto_de_basic_devuelve_401`, `test_esquema_sin_credenciales_devuelve_401` | 400 / 401 |
 | Extra: correo inexistente, `:` en la contraseña, esquema en minúsculas, sin cookie | `test_usuario_inexistente_devuelve_el_mismo_401`, `test_contrasena_con_dos_puntos_se_separa_por_el_primero`, `test_esquema_basic_no_distingue_mayusculas`, `test_no_crea_sesion_ni_cookie` | — |
-| Extra: HTTPS, fuerza bruta, logs | `test_https_obligatorio_rechaza_http_y_acepta_https`, `test_demasiados_intentos_fallidos_devuelven_429`, `test_los_fallos_se_registran_sin_credenciales` | 403 / 429 / log sin credenciales |
+| Extra: HTTPS, fuerza bruta, logs | `test_https_es_obligatorio_por_defecto`, `test_demasiados_intentos_fallidos_devuelven_429`, `test_los_fallos_se_registran_sin_credenciales` | 403 / 429 / log sin credenciales |
 | Extra: base académica | `test_registrar_estudiante_valida_y_crea`, `test_estudiante_inexistente_devuelve_404`, `test_recursos_academicos_con_credenciales_validas`, `test_sin_credenciales_no_se_registra_un_estudiante`, `test_no_existen_rutas_de_login_ni_logout` | 201/422/404/200 |
 
-Resultado: **23 pruebas, 78 aserciones, todas correctas.** Salida:
+Resultado: **23 pruebas, 82 aserciones, todas correctas.** Salida:
 [`../Comparacion/Evidencias/05-Basic-Auth-tests.txt`](../Comparacion/Evidencias/05-Basic-Auth-tests.txt).
-Ejecución real con `curl` (HTTP rechazado, HTTPS aceptado, casos de error, hash en la BD):
+Ejecución real con `curl` por HTTPS con certificado verificado (HTTP rechazado sin enviar
+credenciales, casos de error, hash en la BD):
 [`../Comparacion/Evidencias/05-Basic-Auth-curl.txt`](../Comparacion/Evidencias/05-Basic-Auth-curl.txt).
 
 ### Postman
 
 Colección: [`../Postman/Basic-Auth.postman_collection.json`](../Postman/Basic-Auth.postman_collection.json)
 (usar con `../Postman/Taller.postman_environment.example.json`, cambiando `base_url` a
-`https://api-academica-basic.test/api` o `http://127.0.0.1:8000/api`, y llenando `password`). La
+`https://localhost:8443/api` o `https://api-academica-basic.test/api`, y llenando `password`). La
 colección tiene autorización **Basic Auth** con `{{email}}` y `{{password}}`, así que Postman arma
 el encabezado en cada solicitud. Carpetas:
 
@@ -230,18 +265,20 @@ el encabezado en cada solicitud. Carpetas:
    inexistente, `POST` sin credenciales (todas 401 con `WWW-Authenticate`).
 4. **Credenciales mal formadas** – Base64 inválido (400), sin `:` (400), esquema `Bearer` (401).
 
-**Capturas de evidencia** generadas con Newman (16 solicitudes, 33 pruebas, 0 fallidas):
-[`../Comparacion/Evidencias/05-Basic-Auth/`](../Comparacion/Evidencias/05-Basic-Auth/) y por HTTPS
+**Capturas de evidencia** generadas con Newman **por HTTPS con el certificado verificado**
+(16 solicitudes, 33 pruebas, 0 fallidas):
 [`../Comparacion/Evidencias/05-Basic-Auth-https/`](../Comparacion/Evidencias/05-Basic-Auth-https/).
-Para regenerarlas (proyecto corriendo en el puerto 8001 con la base recién sembrada):
+Para regenerarlas, con el proxy y Laravel corriendo como en la sección 8 y la base recién sembrada,
+desde la raíz del repositorio:
 
 ```bash
-bash herramientas/evidencias.sh 05-Basic-Auth Postman/Basic-Auth.postman_collection.json http://localhost:8001/api \
-     --env-var password=password
-# por HTTPS (proxy en el puerto 8443):
-bash herramientas/evidencias.sh 05-Basic-Auth-https Postman/Basic-Auth.postman_collection.json https://localhost:8443/api \
-     --env-var password=password --insecure
+NODE_EXTRA_CA_CERTS=herramientas/.certs/localhost.crt \
+bash herramientas/evidencias.sh 05-Basic-Auth-https Postman/Basic-Auth.postman_collection.json \
+     https://localhost:8443/api --env-var password=password
 ```
+
+Revisar en la salida de Newman que las filas `requests`, `test-scripts` y `assertions` tengan **0**
+en la columna `failed` (el generador produce las imágenes aunque haya fallos).
 
 El generador oculta el valor de `Authorization: Basic ...` en las imágenes y el reporte. Si se
 ejecuta la colección muchas veces seguidas, las solicitudes con credenciales incorrectas cuentan para
@@ -254,7 +291,7 @@ el límite de 10 fallos por minuto: esperar un minuto si aparece 429.
 - **`base64_decode` estricto**: no acepta caracteres fuera del alfabeto Base64.
 - **400 para credenciales mal formadas**, 401 + desafío para ausentes o incorrectas.
 - **Hash ficticio** cuando el correo no existe, para no revelar usuarios por tiempo de respuesta.
-- **HTTPS obligatorio configurable** (activo por defecto en producción) y rechazo **antes** de leer
+- **HTTPS obligatorio por defecto** (configurable solo para depurar) y rechazo **antes** de leer
   las credenciales, en lugar de redirigir: una redirección llegaría tarde, porque la contraseña ya
   viajó en claro en la primera solicitud.
 - **Límite por IP de intentos fallidos** porque cada solicitud es un intento de contraseña.

@@ -1,7 +1,7 @@
 {
  "info": {
   "name": "Proyecto 5 - HTTP Basic (api-academica-basic)",
-  "description": "Pruebas del Proyecto 5 (HTTP Basic Authentication con middleware propio). Configure base_url, email y password en el entorno (no se incluyen contraseñas reales). No hay login ni logout: la colección usa autorización Basic, así que Postman envía 'Authorization: Basic base64(email:password)' en CADA solicitud. Use siempre HTTPS fuera de desarrollo local.",
+  "description": "Pruebas del Proyecto 5 (HTTP Basic Authentication con middleware propio). Configure base_url, email y password en el entorno (no se incluyen contraseñas reales). No hay login ni logout: la colección usa autorización Basic, así que Postman envía 'Authorization: Basic base64(email:password)' en CADA solicitud. El proyecto solo atiende por HTTPS: use base_url https://localhost:8443/api (proxy de herramientas/) con la verificación de certificados activada.",
   "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
  },
  "auth": {
