@@ -4,7 +4,7 @@ Orden de trabajo: cada integrante empieza cuando la parte anterior ya está en e
 
 ```
 Joseph (base + Proyecto 1) ──► Diana (Proyecto 2) ──► Emesis (Proyecto 3) ──► Franklin (Proyecto 4) ──► Jairo (Proyecto 5 + cierre)
-          ✅ listo                    ✅ listo               🕒                       🕒                         🕒
+          ✅ listo                    ✅ listo               ✅ completo                    🕒                         🕒
 ```
 
 | # | Integrante | Parte | Peso en la nota | Preguntas de análisis |
@@ -69,7 +69,7 @@ preguntas** en la sección 3 de ese mismo archivo.
   validación de `POST /estudiantes`, respuestas JSON uniformes para 401/404.
 - Middleware temporal `AutenticacionPendiente` en los proyectos 2–5 (niega todo con 401).
 - Proyecto 1 completo: `install:api`, trait `HasApiTokens`, `AuthController` (login, me, logout,
-  logout-all), `auth:sanctum`, expiración configurable, `throttle` en login, 12 pruebas automatizadas.
+  logout-all), `auth:sanctum`, expiración configurable, `throttle` en login, 16 pruebas automatizadas (12 funcionales + 4 unitarias).
 - `Postman/Sanctum.postman_collection.json` y `Postman/Taller.postman_environment.example.json`.
 - Columna Sanctum de la comparación y evidencias en `Comparacion/Evidencias/01-*`.
 - Preguntas 1 y 8 respondidas en `Comparacion/Comparacion-mecanismos.md`.
@@ -134,6 +134,14 @@ evidencias en `Comparacion/Evidencias/02-JWT/` y `02-JWT-*.txt`, columna JWT y p
 ## 2. Emesis – Proyecto 3: OAuth 2.0 con Passport (`Proyecto-03-Passport`)
 
 **Empieza después de:** Diana
+
+**Estado:** ✅ Completado.
+
+**Hecho:** Laravel Passport 13 con Client Credentials, scopes
+`estudiantes:read`, `estudiantes:write`, `materias:read` y `matriculas:read`, vigencia de una hora,
+middleware OAuth personalizado, endpoints `/oauth/token`, `/api/me`, `/api/logout` y recursos
+académicos protegidos. Pruebas Feature aisladas, colección Postman corregida, evidencias Newman
+completas y documentación técnica.
 
 ### Implementación
 
