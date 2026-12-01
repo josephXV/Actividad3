@@ -7,12 +7,17 @@ const { chromium } = require('playwright');
 
 const [coleccionPath, runPath, htmlextraPath, salida, titulo] = process.argv.slice(2);
 const coleccion = JSON.parse(fs.readFileSync(coleccionPath, 'utf8'));
-const run = JSON.parse(fs.readFileSync(runPath, 'utf8')).run;
+const reporte = JSON.parse(fs.readFileSync(runPath, 'utf8'));
+const run = reporte.run;
 
 // ---------- Ocultar secretos ----------
-const CAMPOS_SECRETOS = /^(token|access_token|refresh_token|plainTextToken|client_secret|api_key|apiKey|key|clave|password|password_confirmation|secret)$/i;
+const CAMPOS_SECRETOS = /^(token|access_token|refresh_token|plainTextToken|client_secret|jwt_secret|api_key(?:_otra_app|_desactivada)?|apiKey|key|clave|password|password_confirmation|secret)$/i;
+const secretosDelEntorno = [...new Set((reporte.environment?.values ?? [])
+  .filter(({ key, type, value }) => (CAMPOS_SECRETOS.test(key) || type === 'secret') && typeof value === 'string' && value.length >= 16)
+  .flatMap(({ value }) => [value, encodeURIComponent(value)]))].sort((a, b) => b.length - a.length);
 function ocultarTexto(t) {
-  return String(t)
+  const saneado = secretosDelEntorno.reduce((texto, valor) => texto.replaceAll(valor, '‹oculto›'), String(t));
+  return saneado
     .replace(/\b\d+\|[A-Za-z0-9]{20,}/g, '‹token oculto›')                     // Sanctum
     .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '‹jwt oculto›')                      // JWT / Passport
     .replace(/(Bearer|Basic)\s+(?!‹)[^\s"'<]+/g, '$1 ‹oculto›')
@@ -115,9 +120,10 @@ function tarjeta(x) {
   const st = run.stats;
   const total = ejecuciones.reduce((n, x) => n + x.pruebas.length, 0);
   const fallidas = ejecuciones.reduce((n, x) => n + x.pruebas.filter((p) => !p.ok).length, 0);
-  const filas = ejecuciones.map((x) => `<tr><td>${esc(x.carpeta)}</td><td>${esc(x.nombre)}</td><td><span class="m">${esc(x.metodo)}</span></td><td><span class="st s${String(x.codigo)[0]}">${esc(x.codigo)}</span></td><td>${x.pruebas.every((p) => p.ok) ? '✓' : '✗'}</td></tr>`).join('');
+  const errores = st.requests.failed + st.prerequestScripts.failed + st.testScripts.failed;
+  const filas = ejecuciones.map((x) => `<tr><td>${esc(x.carpeta)}</td><td>${esc(x.nombre)}</td><td><span class="m">${esc(x.metodo)}</span></td><td><span class="st s${String(x.codigo)[0]}">${esc(x.codigo)}</span></td><td>${x.codigo && x.pruebas.length && x.pruebas.every((p) => p.ok) ? '✓' : '✗'}</td></tr>`).join('');
   const paginas = [{ archivo: '00-resumen', html: pagina(`${titulo} – resumen`, `<h1>Evidencias ${esc(titulo)}</h1><p class="sub">Resumen de la ejecución de la colección de Postman</p>
-    <div class="kpi"><div>Solicitudes<b>${st.requests.total}</b></div><div>Pruebas<b>${total}</b></div><div>Fallidas<b>${fallidas}</b></div></div>
+    <div class="kpi"><div>Solicitudes<b>${st.requests.total}</b></div><div>Aserciones<b>${total}</b></div><div>Aserciones fallidas<b>${fallidas}</b></div><div>Errores de ejecución<b>${errores}</b></div></div>
     <div class="card"><table><tr><th>Carpeta</th><th>Solicitud</th><th>Método</th><th>Código</th><th>Prueba</th></tr>${filas}</table></div>${pie}`) }];
 
   carpetas.forEach((c, i) => {

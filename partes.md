@@ -4,7 +4,7 @@ Orden de trabajo: cada integrante empieza cuando la parte anterior ya está en e
 
 ```
 Joseph (base + Proyecto 1) ──► Diana (Proyecto 2) ──► Emesis (Proyecto 3) ──► Franklin (Proyecto 4) ──► Jairo (Proyecto 5 + cierre)
-          ✅ listo                    ✅ listo               ✅ completo                ✅ listo                   ✅ listo (cierre en curso)
+          ✅ listo                    ✅ listo               ✅ completo                ✅ listo                   ✅ listo + cierre
 ```
 
 | # | Integrante | Parte | Peso en la nota | Preguntas de análisis |
@@ -279,14 +279,14 @@ completas y documentación técnica.
 
 - [x] Proyecto 1 – Sanctum (Joseph)
 - [x] Proyecto 2 – JWT (Diana)
-- [x] Proyecto 3 – Passport (Emesis) · falta evidencia por HTTPS
+- [x] Proyecto 3 – Passport (Emesis)
 - [x] Proyecto 4 – API Key (Franklin)
 - [x] Proyecto 5 – Basic Auth (Jairo)
 - [x] Cinco colecciones de Postman sin secretos (solo valores inválidos a propósito para las pruebas de error)
 - [x] Tabla comparativa completa
-- [ ] 12 preguntas de análisis respondidas · falta ajustar la 5 a la pregunta del taller (qué aporta OAuth 2.0 frente a una API Key)
+- [x] 12 preguntas de análisis respondidas
 - [x] Conclusión general
-- [ ] Evidencias de los cinco proyectos · falta la de Passport por HTTPS
+- [x] Evidencias de los cinco proyectos (todas por HTTPS con certificado verificado)
 - [x] Ningún `.env`, `vendor/`, `.sqlite` ni clave privada en el repositorio
 
 Pruebas automatizadas de los cinco proyectos ejecutadas después de unir todo (`php artisan test` en

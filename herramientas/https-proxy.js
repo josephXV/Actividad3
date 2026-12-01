@@ -9,9 +9,7 @@
 // Uso:
 //   node herramientas/https-proxy.js [puerto_https=8443] [puerto_http=8001]
 //
-// El certificado es de desarrollo: Postman/Newman/curl deben desactivar la verificación
-// del certificado (Postman: Settings > SSL certificate verification = OFF; Newman: --insecure;
-// curl: -k). En producción se usa un certificado real emitido por una autoridad (p. ej. Let's Encrypt).
+// Confíe en el certificado de prueba en el cliente y mantenga activa la verificación TLS.
 const https = require('https');
 const http = require('http');
 const fs = require('fs');
@@ -36,6 +34,6 @@ https.createServer(opciones, (req, res) => {
   }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
   destino.on('error', (e) => { res.writeHead(502, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ message: 'Laravel no responde en el puerto ' + puertoHttp, detalle: e.message })); });
   req.pipe(destino);
-}).listen(puertoHttps, () => {
-  console.log(`HTTPS  https://localhost:${puertoHttps}  ->  http://127.0.0.1:${puertoHttp}  (Ctrl+C para detener)`);
+}).listen(puertoHttps, '127.0.0.1', () => {
+  console.log(`HTTPS  https://127.0.0.1:${puertoHttps}  ->  http://127.0.0.1:${puertoHttp}  (Ctrl+C para detener)`);
 });

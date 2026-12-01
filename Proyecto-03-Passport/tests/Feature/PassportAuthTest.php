@@ -5,15 +5,20 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
+use RuntimeException;
 use Tests\TestCase;
 
 class PassportAuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    private static ?array $clavesDePrueba = null;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        config(self::$clavesDePrueba ??= self::generarClavesDePrueba());
 
         Passport::tokensExpireIn(now()->addHour());
         Passport::tokensCan([
@@ -22,6 +27,23 @@ class PassportAuthTest extends TestCase
             'materias:read' => 'Consultar materias',
             'matriculas:read' => 'Consultar matriculas',
         ]);
+    }
+
+    private static function generarClavesDePrueba(): array
+    {
+        $par = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+
+        if ($par === false || ! openssl_pkey_export($par, $privada)) {
+            throw new RuntimeException('OpenSSL no pudo generar la clave RSA de las pruebas de Passport.');
+        }
+
+        $detalles = openssl_pkey_get_details($par);
+
+        if ($detalles === false) {
+            throw new RuntimeException('OpenSSL no pudo obtener la clave pública de las pruebas de Passport.');
+        }
+
+        return ['passport.private_key' => $privada, 'passport.public_key' => $detalles['key']];
     }
 
     public function test_client_credentials_issuance_returns_a_real_access_token(): void
