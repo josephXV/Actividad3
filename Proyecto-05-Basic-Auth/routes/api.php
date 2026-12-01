@@ -1,22 +1,24 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EstudianteController;
 use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MatriculaController;
-use App\Http\Middleware\AutenticacionPendiente;
+use App\Http\Middleware\AutenticacionBasica;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| BASE COMÚN - rutas académicas
+| Proyecto 5 - HTTP Basic Authentication
 |--------------------------------------------------------------------------
-| PENDIENTE (ver PARTES.md en la raíz del repositorio):
-|  1. Agregar las rutas públicas del mecanismo (p. ej. POST /login).
-|  2. Reemplazar AutenticacionPendiente por el middleware real.
-|  3. Agregar POST /logout (si aplica) y GET /me.
+| No hay POST /login ni POST /logout: el cliente envía
+| "Authorization: Basic base64(correo:contraseña)" en cada solicitud y no se
+| genera token ni sesión. Todas las rutas requieren credenciales válidas.
 */
 
-Route::middleware(AutenticacionPendiente::class)->group(function () {
+Route::middleware(AutenticacionBasica::class)->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+
     Route::get('/estudiantes', [EstudianteController::class, 'index']);
     Route::get('/estudiantes/{estudiante}', [EstudianteController::class, 'show']);
     Route::post('/estudiantes', [EstudianteController::class, 'store']);
