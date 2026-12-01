@@ -52,6 +52,39 @@ bash herramientas/evidencias.sh 04-API-Key Postman/API-Key.postman_collection.js
 bash herramientas/evidencias.sh 05-Basic-Auth Postman/Basic-Auth.postman_collection.json http://localhost:8001/api --env-var password=password
 ```
 
+## Ejecutar y generar evidencias por HTTPS
+
+Las credenciales y los tokens solo deben viajar por HTTPS. `php artisan serve` solo habla HTTP, así
+que el repositorio incluye un **proxy HTTPS de desarrollo** (solo Node y openssl, sin dependencias
+nuevas; en Windows use Git Bash):
+
+| Archivo | Función |
+|---|---|
+| `https-cert.sh` | Crea un certificado autofirmado para `localhost` en `herramientas/.certs/` (carpeta ignorada por Git: la clave privada nunca se sube) |
+| `https-proxy.js` | Escucha en HTTPS (por defecto `8443`) y reenvía a `php artisan serve` (por defecto `8001`) con `X-Forwarded-Proto: https` |
+
+```bash
+bash herramientas/https-cert.sh                                   # una sola vez (válido 30 días)
+
+cd Proyecto-0X-...
+php artisan migrate:fresh --seed
+php artisan serve --port=8001                                     # terminal 1
+
+node herramientas/https-proxy.js 8443 8001                        # terminal 2 (desde la raíz del repositorio)
+
+bash herramientas/evidencias.sh 0X-Nombre-https Postman/Nombre.postman_collection.json \
+     https://localhost:8443/api --env-var password=password --insecure      # terminal 3
+```
+
+- `--insecure` es necesario porque el certificado es autofirmado (en Newman equivale a desactivar la
+  verificación; en Postman es *Settings > SSL certificate verification > OFF*). En producción se usa un
+  certificado real y **no** se desactiva la verificación.
+- Con `curl`: `-k` acepta el certificado autofirmado; sin `-k` la conexión se rechaza
+  (`self-signed certificate`), que es el comportamiento correcto.
+- Alternativas con certificado de confianza local: Laravel Herd / Valet (`secure`) o Laragon (SSL).
+- Evidencias ya generadas por HTTPS: `Comparacion/Evidencias/01-Sanctum-https/`,
+  `Comparacion/Evidencias/02-JWT-https/` y `Comparacion/Evidencias/HTTPS-curl.txt`.
+
 ## Recomendaciones para que las capturas salgan bien
 
 - Organizar la colección en **carpetas numeradas** ("1. Autenticación", "2. Recursos académicos",
