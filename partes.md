@@ -52,10 +52,12 @@ preguntas** en la sección 3 de ese mismo archivo.
 9. **Evidencias (capturas):** al terminar su colección de Postman, generarlas con el script común
    (instrucciones en [`herramientas/README.md`](herramientas/README.md)):
    ```bash
-   bash herramientas/evidencias.sh 0X-Nombre Postman/Nombre.postman_collection.json http://localhost:8001/api --env-var password=password
+   NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+     EVIDENCIAS_ENTORNO="$PWD/Postman/Sanctum.postman_environment.local.json" \
+     bash herramientas/evidencias.sh 01-Sanctum-https Postman/Sanctum.postman_collection.json https://127.0.0.1:8443/api
    ```
    Esto crea `Comparacion/Evidencias/0X-Nombre/` con un PNG por carpeta de la colección y el reporte
-   HTML. Ver `Comparacion/Evidencias/01-Sanctum/` como ejemplo.
+   HTML. Ver `Comparacion/Evidencias/01-Sanctum-https/` como ejemplo.
 
 ---
 
@@ -74,7 +76,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 - Columna Sanctum de la comparación y evidencias en `Comparacion/Evidencias/01-*`.
 - Preguntas 1 y 8 respondidas en `Comparacion/Comparacion-mecanismos.md`.
 
-- Capturas de evidencia del Proyecto 1 en `Comparacion/Evidencias/01-Sanctum/` (colección ejecutada con
+- Capturas de evidencia del Proyecto 1 en `Comparacion/Evidencias/01-Sanctum-https/` (colección ejecutada con
   Newman: 21 solicitudes, 22 pruebas, 0 fallidas) y el generador reutilizable en `herramientas/`.
 
 ---
@@ -84,7 +86,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 **Hecho:** `firebase/php-jwt` v7.2.2 (HS256), `config/jwt.php`, `JwtService`, middleware
 `AutenticarJwt`, `AuthController` (login, me, refresh, logout), lista de revocación `jwt_revocados`
 + comando `jwt:limpiar-revocados`, 21 pruebas automatizadas, `Postman/JWT.postman_collection.json`,
-evidencias en `Comparacion/Evidencias/02-JWT/` y `02-JWT-*.txt`, columna JWT y preguntas 3 y 4.
+evidencias en `Comparacion/Evidencias/02-JWT-https/` y `02-JWT-tests.txt`, columna JWT y preguntas 3 y 4.
 
 **Empieza después de:** Joseph ✅
 
@@ -126,7 +128,7 @@ evidencias en `Comparacion/Evidencias/02-JWT/` y `02-JWT-*.txt`, columna JWT y p
 
 - `Proyecto-02-JWT/README.md` (paquete y justificación, configuración de claves, emisión,
   validación, expiración, renovación, revocación, ¿stateless?).
-- `Postman/JWT.postman_collection.json` · evidencias en `Comparacion/Evidencias/02-JWT/` (generadas con `herramientas/evidencias.sh`).
+- `Postman/JWT.postman_collection.json` · evidencias en `Comparacion/Evidencias/02-JWT-https/` (generadas con `herramientas/evidencias.sh`).
 - Columna **JWT** de la tabla y respuestas a las preguntas **3 y 4**.
 
 ---
@@ -289,7 +291,4 @@ completas y documentación técnica.
 - [x] Evidencias de los cinco proyectos (todas por HTTPS con certificado verificado)
 - [x] Ningún `.env`, `vendor/`, `.sqlite` ni clave privada en el repositorio
 
-Pruebas automatizadas de los cinco proyectos ejecutadas después de unir todo (`php artisan test` en
-cada carpeta): Sanctum 16, JWT 22, Passport 8, API Key 10 y Basic Auth 23 → **79 pruebas, todas correctas**.
-Passport necesita PHP 8.4.1 o superior con la extensión `sodium`, y generar sus claves con
-`php artisan passport:keys` antes de `php artisan test`.
+Consulte los [resultados por proyecto](Comparacion/Comparacion-mecanismos.md#2-evidencias). Passport necesita PHP 8.4.1 o superior y `sodium`. Su suite genera claves RSA en memoria. Para emitir tokens durante la demostración se ejecuta `php artisan passport:keys` según [su README](Proyecto-03-Passport/README.md).

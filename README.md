@@ -73,29 +73,23 @@ mientras cada integrante implementaba su mecanismo. Ya fue reemplazado en los ci
 
 ## Requisitos
 
-- PHP 8.3 o superior (extensiones `pdo_sqlite`, `mbstring`, `openssl`)
+- PHP 8.3 o superior para Sanctum, JWT, API Key y Basic. Passport requiere PHP **8.4.1 o superior** y `sodium` por las dependencias fijadas.
+- Extensiones `pdo_sqlite`, `mbstring` y `openssl`. Compruebe todo el entorno con `composer check-platform-reqs --lock` desde la carpeta del proyecto.
 - Composer 2
 - Laravel 13 (versión instalada: 13.44)
 - SQLite (por defecto) o MySQL/PostgreSQL
 - Postman
 
-## Instalación de cualquier proyecto
+## Entregables y pruebas
 
-```bash
-cd Proyecto-01-Sanctum
-composer install
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate --seed
-php artisan serve
-```
+- [Sanctum](Proyecto-01-Sanctum/) · [colección](Postman/Sanctum.postman_collection.json) · [evidencias HTTPS](Comparacion/Evidencias/01-Sanctum-https/)
+- [JWT](Proyecto-02-JWT/) · [colección](Postman/JWT.postman_collection.json) · [evidencias HTTPS](Comparacion/Evidencias/02-JWT-https/)
+- [Passport](Proyecto-03-Passport/) · [colección](Postman/Passport.postman_collection.json) · [entorno](Postman/Passport.postman_environment.example.json) · [evidencias HTTPS](Comparacion/Evidencias/03-Passport/)
+- [API Key](Proyecto-04-API-Key/) · [colección](Postman/API-Key.postman_collection.json) · [entorno](Postman/API-Key.postman_environment.example.json) · [evidencias HTTPS](Comparacion/Evidencias/04-API-Key/)
+- [HTTP Basic](Proyecto-05-Basic-Auth/) · [colección](Postman/Basic-Auth.postman_collection.json) · [evidencias HTTPS](Comparacion/Evidencias/05-Basic-Auth-https/)
+- [Tabla comparativa, doce respuestas y conclusión](Comparacion/Comparacion-mecanismos.md)
 
-Pruebas automatizadas:
-
-```bash
-php artisan test
-```
+Siga el README de cada proyecto para preparar sus credenciales ficticias, instalar las dependencias y migrar una base SQLite independiente. Después ejecute `php artisan test` desde esa carpeta. Las colecciones de Sanctum, JWT y Basic usan el [entorno común de ejemplo](Postman/Taller.postman_environment.example.json). La [guía de HTTPS y Newman](herramientas/README.md#ejecutar-y-generar-evidencias-por-https) explica cómo repetir las evidencias con verificación del certificado.
 
 ## Seguridad
 

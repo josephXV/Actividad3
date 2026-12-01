@@ -267,6 +267,9 @@ class JwtAuthTest extends TestCase
         $this->assertNotSame($viejo, $nuevo);
         $this->withToken($nuevo)->getJson('/api/me')->assertOk();
         $this->withToken($viejo)->getJson('/api/me')->assertUnauthorized();
+        $this->withToken($viejo)->postJson('/api/refresh')
+            ->assertUnauthorized()->assertJsonPath('error', 'token_revocado');
+        $this->assertDatabaseCount('jwt_revocados', 1);
     }
 
     public function test_token_de_usuario_eliminado_es_rechazado(): void
@@ -287,6 +290,23 @@ class JwtAuthTest extends TestCase
         $this->travel(config('jwt.ttl') + 1)->minutes();
         $this->artisan('jwt:limpiar-revocados')->assertSuccessful();
 
+        $this->assertDatabaseCount('jwt_revocados', 0);
+    }
+
+    public function test_limpieza_conserva_la_revocacion_durante_la_tolerancia(): void
+    {
+        config(['jwt.leeway' => 30]);
+        $this->freezeTime();
+        $token = $this->login();
+        $this->withToken($token)->postJson('/api/logout')->assertOk();
+
+        $this->travel(config('jwt.ttl') * 60 + 10)->seconds();
+        $this->artisan('jwt:limpiar-revocados')->assertSuccessful();
+        $this->withToken($token)->getJson('/api/me')
+            ->assertUnauthorized()->assertJsonPath('error', 'token_revocado');
+
+        $this->travel(21)->seconds();
+        $this->artisan('jwt:limpiar-revocados')->assertSuccessful();
         $this->assertDatabaseCount('jwt_revocados', 0);
     }
 }

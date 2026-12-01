@@ -1,23 +1,3 @@
-PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
-Runtime: PHP 8.3.6
-Configuration: Proyecto-01-Sanctum/phpunit.xml
-Time: 00:00.343, Memory: 54.50 MB
-Modelos (Tests\Unit\Modelos)
- User usa el trait de sanctum
- User oculta password y remember token
- User guarda la password con hash
- Relaciones academicas
-Sanctum Auth (Tests\Feature\SanctumAuth)
- Login con credenciales correctas devuelve token
- Login con contrasena incorrecta devuelve 401
- Login sin datos devuelve 422
- Me con token valido
- Estudiantes sin token devuelve 401
- Estudiantes con token invalido devuelve 401
- Estudiantes y materias con token valido
- Registrar estudiante valida y crea
- Estudiante inexistente devuelve 404
- Logout revoca el token
- Dos tokens revocar solo el actual
- Token expirado es rechazado
-OK (16 tests, 53 assertions)
+PHPUnit con PHP 8.5.11 y SQLite en memoria.
+
+{"tool":"phpunit","result":"passed","tests":16,"passed":16,"assertions":53,"duration_ms":950}

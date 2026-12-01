@@ -91,7 +91,7 @@ Para Postman, importe la [colección API Key](../Postman/API-Key.postman_collect
 
 Ejecute la colección completa contra una base de prueba sembrada. Verificará identificación y ruta pública, recursos académicos, rechazos y desactivación. La solicitud de alta genera un identificador nuevo en cada ejecución. Antes de compartir el entorno, elimine los valores de las tres claves. Las evidencias y el registro de la transición `200 → 401` se encuentran junto a la [comparación del grupo](../Comparacion/Comparacion-mecanismos.md#2-evidencias).
 
-Con Newman puede ejecutar el mismo conjunto desde la raíz del repositorio. Guarde el entorno con los valores de prueba como `Postman/API-Key.postman_environment.local.json`, que Git ignora. Indique la CA de su proxy mediante `NODE_EXTRA_CA_CERTS` cuando Node necesite confiar en ese certificado.
+Con Newman puede ejecutar el mismo conjunto desde la raíz del repositorio. Guarde el entorno con los valores de prueba como `Postman/API-Key.postman_environment.local.json`, que Git ignora. Indique la CA de su proxy mediante `NODE_EXTRA_CA_CERTS` cuando Node necesite confiar en ese certificado. Puede usar también el [proxy HTTPS común](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https), con `node herramientas/https-proxy.js 8443 8004` y `base_url=https://127.0.0.1:8443/api`.
 
 ```bash
 newman run Postman/API-Key.postman_collection.json -e Postman/API-Key.postman_environment.local.json
