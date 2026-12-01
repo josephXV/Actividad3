@@ -7,23 +7,23 @@
 
 | Criterio | Sanctum | JWT | Passport | API Key | Basic Auth |
 |---|---|---|---|---|---|
-| ¿Qué identidad verifica? | Una **persona** (registro de `users`) dueña del token | _Pendiente – Diana_ | _Pendiente – Emesis_ | _Pendiente – Franklin_ | _Pendiente – Jairo_ |
-| ¿Cómo se presenta la credencial? | `Authorization: Bearer <id>\|<token>` obtenido en `POST /api/login` | | | | |
-| ¿Dónde se valida? | Middleware `auth:sanctum`: busca el token por id en `personal_access_tokens` y compara el hash SHA-256 | | | | |
-| ¿Cómo se controla la expiración? | `expires_at` por token + `SANCTUM_EXPIRATION` (1440 min). Vencido → 401 | | | | |
-| ¿Cómo se revoca o desactiva? | Borrando el registro: `POST /api/logout` (token actual) o `/api/logout-all` (todos). Efecto inmediato | | | | |
-| ¿Requiere almacenamiento de credenciales? | Sí: tabla `personal_access_tokens` (solo el hash). Es *stateful* | | | | |
-| ¿Qué tipo de consumidor lo utiliza? | Apps móviles, SPA y clientes propios de la institución | | | | |
-| Ventajas | Nativo de Laravel, simple, revocación inmediata, varios tokens por usuario (uno por dispositivo), token opaco sin datos | | | | |
-| Limitaciones | Consulta a BD en cada petición; no sirve para delegar acceso a terceros; el token es "portador" (quien lo roba lo usa) | | | | |
-| Escenario recomendado | API propia consumida por una app móvil o SPA de la misma institución | | | | |
+| ¿Qué identidad verifica? | Una **persona** (registro de `users`) dueña del token | Una **persona** (`users`): el claim `sub` lleva su id y se carga el usuario de la BD en cada petición | _Pendiente – Emesis_ | _Pendiente – Franklin_ | _Pendiente – Jairo_ |
+| ¿Cómo se presenta la credencial? | `Authorization: Bearer <id>\|<token>` obtenido en `POST /api/login` | `Authorization: Bearer <header.payload.firma>` obtenido en `POST /api/login` | | | |
+| ¿Dónde se valida? | Middleware `auth:sanctum`: busca el token por id en `personal_access_tokens` y compara el hash SHA-256 | Middleware propio `AutenticarJwt` + `JwtService`: verifica la firma HS256 con `JWT_SECRET` y los claims `exp`, `nbf`, `iss`, `jti`; **no** busca el token en la BD | | | |
+| ¿Cómo se controla la expiración? | `expires_at` por token + `SANCTUM_EXPIRATION` (1440 min). Vencido → 401 | Claim `exp` dentro del token (`JWT_TTL` = 60 min), lo comprueba `firebase/php-jwt`. Vencido → 401 `token_expirado`. Renovación con `POST /api/refresh` mientras siga vigente | | | |
+| ¿Cómo se revoca o desactiva? | Borrando el registro: `POST /api/logout` (token actual) o `/api/logout-all` (todos). Efecto inmediato | Por sí solo no se puede. Se agregó lista de revocación: `POST /api/logout` guarda el `jti` en `jwt_revocados`. Rotar `JWT_SECRET` invalida todos | | | |
+| ¿Requiere almacenamiento de credenciales? | Sí: tabla `personal_access_tokens` (solo el hash). Es *stateful* | No guarda los tokens emitidos (validación *stateless*); sí guarda los `jti` revocados hasta su `exp` → parcialmente *stateful* | | | |
+| ¿Qué tipo de consumidor lo utiliza? | Apps móviles, SPA y clientes propios de la institución | Apps móviles/SPA y, sobre todo, varios servicios que necesitan verificar la identidad sin consultar al emisor | | | |
+| Ventajas | Nativo de Laravel, simple, revocación inmediata, varios tokens por usuario (uno por dispositivo), token opaco sin datos | Autocontenido (identidad y vigencia en el token), verificación sin BD de tokens, estándar (RFC 7519) e independiente del lenguaje, escala horizontalmente | | | |
+| Limitaciones | Consulta a BD en cada petición; no sirve para delegar acceso a terceros; el token es "portador" (quien lo roba lo usa) | Revocación inmediata no nativa; payload legible (firma, no cifra); token "portador" válido hasta `exp`; hay que cuidar la clave y fijar el algoritmo | | | |
+| Escenario recomendado | API propia consumida por una app móvil o SPA de la misma institución | API distribuida o microservicios que comparten la verificación del token, con tokens de vida corta | | | |
 
 ## 2. Evidencias
 
 | Proyecto | Evidencias |
 |---|---|
 | Sanctum | Capturas de la colección de Postman: [`Evidencias/01-Sanctum/`](Evidencias/01-Sanctum/) (resumen, autenticación, recursos, credenciales inválidas, revocación) · pruebas automatizadas: [`01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt) · curl: [`01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) |
-| JWT | _Pendiente_ |
+| JWT | Capturas de la colección de Postman: [`Evidencias/02-JWT/`](Evidencias/02-JWT/) (resumen, autenticación, recursos, credenciales inválidas, expiración, renovación y revocación) · pruebas automatizadas: [`02-JWT-tests.txt`](Evidencias/02-JWT-tests.txt) · curl: [`02-JWT-curl.txt`](Evidencias/02-JWT-curl.txt) |
 | Passport | _Pendiente_ |
 | API Key | _Pendiente_ |
 | Basic Auth | _Pendiente_ |
@@ -45,6 +45,58 @@ cierta *ability* del token (`$user->createToken('app', ['estudiantes:write'])` y
 `$request->user()->tokenCan('estudiantes:write')`), respondiendo **403** si el usuario está
 autenticado pero no tiene el permiso. El Proyecto 3 (scopes de OAuth) muestra esta separación de
 forma explícita.
+
+### 3. ¿Qué diferencia existe entre un token personal de Sanctum y un JWT? — *Diana*
+
+La diferencia de fondo es **dónde vive la información** del token:
+
+| | Token personal de Sanctum (Proyecto 1) | JWT (Proyecto 2) |
+|---|---|---|
+| Contenido | **Opaco**: `id\|cadena-aleatoria`, no significa nada por sí mismo | **Autocontenido**: `header.payload.firma`; el payload trae `sub`, `iat`, `exp`, `jti`, `iss` |
+| Validación | *Stateful*: `auth:sanctum` busca el registro en `personal_access_tokens` y compara el hash SHA-256 | Criptográfica: `AutenticarJwt` recalcula la firma HMAC-SHA256 con `JWT_SECRET` y revisa `exp`; no necesita buscar el token |
+| Almacenamiento | Cada token emitido se guarda (hasheado) en la BD | Los tokens emitidos **no** se guardan; solo los `jti` revocados |
+| Expiración | Columna `expires_at` en la BD | Claim `exp` dentro del token |
+| Revocación | Inmediata y nativa: borrar el registro (`/logout`, `/logout-all`) | No nativa: hizo falta la tabla `jwt_revocados` |
+| ¿Quién lo puede verificar? | Solo la aplicación que tiene la tabla | Cualquier servicio que tenga la clave (o la clave pública con RS256) |
+| ¿Se puede leer? | No | Sí: el payload es Base64URL; se lee pegándolo en jwt.io (firma, **no cifra**) |
+| Estándar | Formato propio de Laravel | RFC 7519, independiente de lenguaje |
+
+Ejemplo de los proyectos: si en el Proyecto 1 se modifica un carácter del token, el hash no coincide
+con ninguno de la tabla → 401. En el Proyecto 2 se modifica un carácter del payload y la firma deja de
+coincidir → 401 (`test_modificar_un_caracter_del_payload_es_rechazado`), sin haber consultado ninguna
+tabla. En cambio, si se borra el registro de Sanctum el token muere al instante, mientras que un JWT
+firmado correctamente seguiría funcionando hasta `exp` si no existiera la lista de revocación.
+
+En resumen: Sanctum es una **referencia** a un estado guardado en el servidor; un JWT es una
+**afirmación firmada** que se verifica sin estado. Sanctum conviene para una API propia con un solo
+servidor de identidad; JWT conviene cuando varios servicios deben verificar al usuario sin consultar
+a quien emitió el token.
+
+### 4. ¿Por qué JWT no garantiza por sí solo que un token pueda revocarse inmediatamente? — *Diana*
+
+Porque la validez de un JWT se decide **solo con el propio token**: si la firma es correcta y la
+fecha actual es menor que `exp`, el token es válido. El servidor no guarda una lista de tokens
+emitidos, así que no hay ningún registro que "borrar" para invalidarlo. Una vez emitido, el token
+seguirá siendo aceptado hasta que expire, aunque el usuario cierre sesión, cambie la contraseña o
+borre el token de su aplicación (cualquiera que tenga una copia puede seguir usándolo).
+
+En el Proyecto 2 se comprobó esto y se resolvió así:
+
+- **Lista de revocación (denylist)**: `POST /api/logout` guarda el `jti` del token en
+  `jwt_revocados` y `AutenticarJwt` la consulta en cada petición. La prueba
+  `test_logout_revoca_el_token_antes_de_expirar` muestra que el mismo token pasa de 200 a 401
+  (`token_revocado`), y `test_revocar_un_token_no_afecta_a_otro_del_mismo_usuario` que solo cae ese
+  token. El costo es que la solución **deja de ser 100 % stateless**: hay que consultar
+  almacenamiento en cada petición, que es justo lo que JWT promete evitar.
+- **Vida corta** (`JWT_TTL` = 60 min) para limitar el daño de un token robado; los registros de la
+  lista se borran al pasar su `exp` (`jwt:limpiar-revocados`).
+- **Renovación** (`POST /api/refresh`) que revoca el token anterior al emitir el nuevo.
+- **Rotar `JWT_SECRET`**: invalida todos los tokens a la vez (medida de emergencia, cierra la sesión
+  de todos los usuarios).
+
+Otras alternativas comunes: access tokens muy cortos (5–15 min) con refresh tokens guardados en el
+servidor (solo estos se revocan), o un campo "tokens válidos desde" por usuario comparado con `iat`.
+Todas agregan estado: la revocación inmediata y el JWT totalmente stateless son objetivos opuestos.
 
 ### 8. ¿Qué mecanismo seleccionaría para una aplicación móvil que consume una API propia? — *Joseph*
 

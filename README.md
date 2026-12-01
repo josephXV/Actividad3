@@ -9,7 +9,7 @@ una por cada mecanismo de autenticación. Cada carpeta es un proyecto Laravel **
 | Carpeta | Proyecto | Mecanismo | Estado |
 |---|---|---|---|
 | [`Proyecto-01-Sanctum`](Proyecto-01-Sanctum/) | `api-academica-sanctum` | Token personal (Laravel Sanctum) | ✅ Implementado |
-| [`Proyecto-02-JWT`](Proyecto-02-JWT/) | `api-academica-jwt` | JSON Web Token | 🕒 Base lista – pendiente |
+| [`Proyecto-02-JWT`](Proyecto-02-JWT/) | `api-academica-jwt` | JSON Web Token (`firebase/php-jwt`) | ✅ Implementado |
 | [`Proyecto-03-Passport`](Proyecto-03-Passport/) | `api-academica-passport` | OAuth 2.0 (Laravel Passport) | 🕒 Base lista – pendiente |
 | [`Proyecto-04-API-Key`](Proyecto-04-API-Key/) | `api-academica-apikey` | API Key + middleware propio | 🕒 Base lista – pendiente |
 | [`Proyecto-05-Basic-Auth`](Proyecto-05-Basic-Auth/) | `api-academica-basic` | HTTP Basic Authentication | 🕒 Base lista – pendiente |
@@ -21,7 +21,7 @@ El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 ```text
 .
 ├── Proyecto-01-Sanctum/       # proyecto Laravel 13 completo
-├── Proyecto-02-JWT/           # base común lista para agregar JWT
+├── Proyecto-02-JWT/           # proyecto Laravel 13 completo (JWT)
 ├── Proyecto-03-Passport/      # base común lista para agregar Passport
 ├── Proyecto-04-API-Key/       # base común lista para agregar API Key
 ├── Proyecto-05-Basic-Auth/    # base común lista para agregar HTTP Basic

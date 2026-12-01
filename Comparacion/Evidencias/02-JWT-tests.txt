@@ -1,0 +1,27 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.3.6
+Configuration: Proyecto-02-JWT/phpunit.xml
+Time: 00:00.449, Memory: 54.50 MB
+Jwt Auth (Tests\Feature\JwtAuth)
+ Login devuelve jwt firmado con claims minimos
+ Login con contrasena incorrecta devuelve 401
+ Login sin datos devuelve 422
+ Me con jwt valido
+ Recursos academicos con jwt valido
+ Registrar estudiante valida y crea
+ Estudiante inexistente devuelve 404
+ Sin encabezado authorization devuelve 401
+ Modificar un caracter del payload es rechazado
+ Modificar un caracter de la firma es rechazado
+ Token firmado con otra clave es rechazado
+ Token con alg none es rechazado
+ Token de otro emisor es rechazado
+ Texto que no es un jwt es rechazado
+ Token expirado es rechazado
+ Token emitido con exp en el pasado es rechazado
+ Logout revoca el token antes de expirar
+ Revocar un token no afecta a otro del mismo usuario
+ Refresh emite token nuevo y revoca el anterior
+ Token de usuario eliminado es rechazado
+ Comando limpia revocados vencidos
+OK (21 tests, 101 assertions)

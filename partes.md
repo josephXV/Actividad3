@@ -4,7 +4,7 @@ Orden de trabajo: cada integrante empieza cuando la parte anterior ya está en e
 
 ```
 Joseph (base + Proyecto 1) ──► Diana (Proyecto 2) ──► Emesis (Proyecto 3) ──► Franklin (Proyecto 4) ──► Jairo (Proyecto 5 + cierre)
-          ✅ listo                    🕒                     🕒                       🕒                         🕒
+          ✅ listo                    ✅ listo               🕒                       🕒                         🕒
 ```
 
 | # | Integrante | Parte | Peso en la nota | Preguntas de análisis |
@@ -79,7 +79,12 @@ preguntas** en la sección 3 de ese mismo archivo.
 
 ---
 
-## 1. Diana – Proyecto 2: JWT (`Proyecto-02-JWT`)
+## 1. Diana – Proyecto 2: JWT (`Proyecto-02-JWT`) ✅
+
+**Hecho:** `firebase/php-jwt` v7.2.2 (HS256), `config/jwt.php`, `JwtService`, middleware
+`AutenticarJwt`, `AuthController` (login, me, refresh, logout), lista de revocación `jwt_revocados`
++ comando `jwt:limpiar-revocados`, 21 pruebas automatizadas, `Postman/JWT.postman_collection.json`,
+evidencias en `Comparacion/Evidencias/02-JWT/` y `02-JWT-*.txt`, columna JWT y preguntas 3 y 4.
 
 **Empieza después de:** Joseph ✅
 
@@ -265,7 +270,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 ## Lista final de verificación (la marca Jairo)
 
 - [x] Proyecto 1 – Sanctum (Joseph)
-- [ ] Proyecto 2 – JWT (Diana)
+- [x] Proyecto 2 – JWT (Diana)
 - [ ] Proyecto 3 – Passport (Emesis)
 - [ ] Proyecto 4 – API Key (Franklin)
 - [ ] Proyecto 5 – Basic Auth (Jairo)

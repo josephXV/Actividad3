@@ -32,5 +32,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Clave ficticia SOLO para las pruebas automatizadas (no es un secreto real) -->
+        <env name="JWT_SECRET" value="clave-de-prueba-solo-para-phpunit-0123456789abcdef"/>
+        <env name="JWT_TTL" value="60"/>
+        <env name="JWT_ISSUER" value="api-academica-jwt"/>
     </php>
 </phpunit>
