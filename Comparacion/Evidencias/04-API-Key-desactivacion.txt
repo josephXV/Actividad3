@@ -1,0 +1,9 @@
+Proyecto 04 — Prueba independiente con SQLite y cliente HTTPS validando el certificado local.
+Cliente de prueba: Aplicación temporal (ID 3). Valor de la clave omitido.
+
+GET https://127.0.0.1:62724/api/materias con X-API-Key de Aplicación temporal → HTTP 200, 5 materias.
+$ php artisan apikey:desactivar 3
+Consumidor 3 desactivado.
+GET https://127.0.0.1:62724/api/materias con la misma X-API-Key → HTTP 401.
+{"message": "No autenticado: API Key ausente o inválida."}
+GET https://127.0.0.1:62724/api/materias con la clave de Biblioteca → HTTP 200.
