@@ -33,26 +33,38 @@ Los tokens, contraseñas, `client_secret` y API Keys se **ocultan** automáticam
    bash herramientas/evidencias.sh <carpeta-salida> <coleccion.json> <base_url> [--env-var clave=valor ...]
    ```
 
-Las variables secretas se pasan con `--env-var` (nunca se escriben en la colección). Ejemplos:
+Las variables secretas se pasan con `--env-var` (nunca se escriben en la colección). Todas las
+ejecuciones van **por HTTPS** con el proxy de la sección siguiente y verificando el certificado de
+prueba. Ejemplos, desde la raíz del repositorio:
 
 ```bash
+export NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt"
+B=https://127.0.0.1:8443/api
+
 # Proyecto 1 - Sanctum
-bash herramientas/evidencias.sh 01-Sanctum Postman/Sanctum.postman_collection.json http://localhost:8001/api --env-var password=password
+bash herramientas/evidencias.sh 01-Sanctum-https Postman/Sanctum.postman_collection.json $B --env-var password=password
 
-# Proyecto 2 - JWT
-bash herramientas/evidencias.sh 02-JWT Postman/JWT.postman_collection.json http://localhost:8001/api --env-var password=password
+# Proyecto 2 - JWT (la prueba de expiración firma un token con el JWT_SECRET del .env local)
+bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json $B --env-var password=password \
+  --env-var "jwt_secret=$(grep '^JWT_SECRET=' Proyecto-02-JWT/.env | cut -d= -f2-)"
 
-# Proyecto 3 - Passport (proxy HTTPS en 8443)
-NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
-  EVIDENCIAS_ENTORNO="$PWD/Postman/Passport.postman_environment.local.json" \
-  bash herramientas/evidencias.sh 03-Passport Postman/Passport.postman_collection.json https://127.0.0.1:8443/api
+# Proyecto 3 - Passport (client_id y client_secret de `php artisan passport:client --client`)
+EVIDENCIAS_ENTORNO="$PWD/Postman/Passport.postman_environment.local.json" \
+  bash herramientas/evidencias.sh 03-Passport Postman/Passport.postman_collection.json $B
 
-# Proyecto 4 - API Key
-bash herramientas/evidencias.sh 04-API-Key Postman/API-Key.postman_collection.json http://localhost:8001/api --env-var api_key=... --env-var api_key_otra_app=...
+# Proyecto 4 - API Key (claves impresas por `php artisan apikey:crear`; la tercera, ya desactivada)
+EVIDENCIAS_ENTORNO="$PWD/Postman/API-Key.postman_environment.example.json" \
+  bash herramientas/evidencias.sh 04-API-Key Postman/API-Key.postman_collection.json $B \
+  --env-var api_key=CLAVE_BIBLIOTECA --env-var api_key_otra_app=CLAVE_REGISTRO --env-var api_key_desactivada=CLAVE_DESACTIVADA
 
 # Proyecto 5 - Basic Auth
-bash herramientas/evidencias.sh 05-Basic-Auth Postman/Basic-Auth.postman_collection.json http://localhost:8001/api --env-var password=password
+bash herramientas/evidencias.sh 05-Basic-Auth-https Postman/Basic-Auth.postman_collection.json $B --env-var password=password
 ```
+
+`CLAVE_BIBLIOTECA`, `CLAVE_REGISTRO` y `CLAVE_DESACTIVADA` se reemplazan por las claves que imprime
+cada `apikey:crear` (ver [`../Proyecto-04-API-Key/README.md`](../Proyecto-04-API-Key/README.md)).
+`Postman/Passport.postman_environment.local.json` es una copia local del entorno de ejemplo con
+`client_id` y `client_secret` llenos; el `.gitignore` la excluye del repositorio.
 
 ## Ejecutar y generar evidencias por HTTPS
 

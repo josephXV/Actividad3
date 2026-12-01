@@ -158,13 +158,13 @@ expire o se revoque, por eso se debe servir **solo por HTTPS**. Para probarlo lo
 
 ```bash
 bash herramientas/https-cert.sh                  # una vez: certificado autofirmado en herramientas/.certs/ (ignorado por Git)
-cd Proyecto-01-Sanctum && php artisan serve --port=8001
+cd Proyecto-01-Sanctum && php artisan serve --host=127.0.0.1 --port=8001
 node herramientas/https-proxy.js 8443 8001       # otra terminal, desde la raíz del repositorio
-curl -k https://localhost:8443/api/me            # -k: certificado autofirmado de desarrollo
+curl --cacert herramientas/.certs/localhost.crt https://127.0.0.1:8443/api/me   # verifica el certificado de prueba
 ```
 
-En Postman: `base_url = https://localhost:8443/api` y desactivar *SSL certificate verification*
-(solo en desarrollo). Otras opciones: Herd/Valet/Laragon en modo seguro, o un proxy con certificado real
+En Postman: `base_url = https://127.0.0.1:8443/api`, agregar `herramientas/.certs/localhost.crt` en
+*Settings > Certificates > CA Certificates* y conservar activada la verificación TLS. Otras opciones: Herd/Valet/Laragon en modo seguro, o un proxy con certificado real
 en producción. Detalles en [`../herramientas/README.md`](../herramientas/README.md). Evidencias:
 [`../Comparacion/Evidencias/01-Sanctum-https/`](../Comparacion/Evidencias/01-Sanctum-https/) y
 [`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).

@@ -292,33 +292,34 @@ para probar localmente por TLS hay tres opciones:
 2. **Proxy incluido en el repositorio** (solo Node y openssl; funciona igual en Windows con Git Bash):
    ```bash
    bash herramientas/https-cert.sh                   # una vez: crea herramientas/.certs/ (ignorado por Git)
-   cd Proyecto-02-JWT && php artisan serve --port=8001
+   cd Proyecto-02-JWT && php artisan serve --host=127.0.0.1 --port=8001
    node herramientas/https-proxy.js 8443 8001        # en otra terminal, desde la raíz del repositorio
-   curl -k https://localhost:8443/api/me            # -k: certificado autofirmado de desarrollo
+   curl --cacert herramientas/.certs/localhost.crt https://127.0.0.1:8443/api/me   # verifica el certificado de prueba
    ```
-   Postman: `base_url = https://localhost:8443/api` y desactivar *Settings > SSL certificate
-   verification* (o importar `herramientas/.certs/localhost.crt` como certificado de confianza).
+   Postman: `base_url = https://127.0.0.1:8443/api`, importar `herramientas/.certs/localhost.crt` en
+   *Settings > Certificates > CA Certificates* y conservar activada la verificación TLS.
 3. **Producción:** Nginx/Apache o un balanceador con certificado de una autoridad (p. ej. Let's Encrypt),
    redirección de HTTP a HTTPS y cabecera HSTS. En Laravel, `URL::forceScheme('https')` y
    `trustProxies` si hay un proxy delante.
 
-Con el certificado autofirmado, `curl` **sin** `-k` rechaza la conexión (`SSL certificate problem:
+Con el certificado autofirmado, `curl` **sin** `--cacert` rechaza la conexión (`SSL certificate problem:
 self-signed certificate`): es el comportamiento correcto, el cliente no confía en un emisor
 desconocido. Evidencias de la ejecución por HTTPS (25 solicitudes, 36 pruebas, 0 fallidas):
 [`../Comparacion/Evidencias/02-JWT-https/`](../Comparacion/Evidencias/02-JWT-https/) y
 [`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).
 
 **Capturas de evidencia** generadas ejecutando la colección con Newman (25 solicitudes, 36 pruebas,
-0 fallidas): [`../Comparacion/Evidencias/02-JWT/`](../Comparacion/Evidencias/02-JWT/). Para regenerarlas
-(con el proyecto corriendo en el puerto 8001 y la base recién sembrada):
+0 fallidas): [`../Comparacion/Evidencias/02-JWT-https/`](../Comparacion/Evidencias/02-JWT-https/) (por HTTPS) y
+[`../Comparacion/Evidencias/02-JWT/`](../Comparacion/Evidencias/02-JWT/). Para regenerarlas por HTTPS,
+con el proyecto y el proxy corriendo como en la opción 2 y la base recién sembrada, desde la raíz:
 
 ```bash
-bash herramientas/evidencias.sh 02-JWT Postman/JWT.postman_collection.json http://localhost:8001/api \
-     --env-var password=password --env-var jwt_secret=<JWT_SECRET del .env local>
-# por HTTPS (proxy de herramientas/https-proxy.js en el puerto 8443):
-bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json https://localhost:8443/api \
-     --env-var password=password --env-var jwt_secret=<JWT_SECRET del .env local> --insecure
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json https://127.0.0.1:8443/api \
+  --env-var password=password --env-var "jwt_secret=$(grep '^JWT_SECRET=' Proyecto-02-JWT/.env | cut -d= -f2-)"
 ```
+
+El último argumento lee `JWT_SECRET` del `.env` local solo para esa ejecución; no se escribe en la colección.
 
 Para ver el contenido de un token se puede pegar en <https://jwt.io>: el payload se lee sin conocer
 la clave, lo que demuestra que **JWT firma pero no cifra**.
