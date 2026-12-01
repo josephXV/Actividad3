@@ -1,7 +1,12 @@
 PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
 Runtime: PHP 8.3.6
 Configuration: Proyecto-01-Sanctum/phpunit.xml
-Time: 00:00.317, Memory: 52.50 MB
+Time: 00:00.343, Memory: 54.50 MB
+Modelos (Tests\Unit\Modelos)
+ User usa el trait de sanctum
+ User oculta password y remember token
+ User guarda la password con hash
+ Relaciones academicas
 Sanctum Auth (Tests\Feature\SanctumAuth)
  Login con credenciales correctas devuelve token
  Login con contrasena incorrecta devuelve 401
@@ -15,4 +20,4 @@ Sanctum Auth (Tests\Feature\SanctumAuth)
  Logout revoca el token
  Dos tokens revocar solo el actual
  Token expirado es rechazado
-OK (12 tests, 45 assertions)
+OK (16 tests, 53 assertions)
