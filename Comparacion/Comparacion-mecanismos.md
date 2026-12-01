@@ -24,7 +24,7 @@
 |---|---|
 | Sanctum | Capturas de la colección de Postman: [`Evidencias/01-Sanctum/`](Evidencias/01-Sanctum/) (resumen, autenticación, recursos, credenciales inválidas, revocación) · pruebas automatizadas: [`01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt) · curl: [`01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) · **por HTTPS**: [`Evidencias/01-Sanctum-https/`](Evidencias/01-Sanctum-https/) |
 | JWT | Capturas de la colección de Postman: [`Evidencias/02-JWT/`](Evidencias/02-JWT/) (resumen, autenticación, recursos, credenciales inválidas, expiración, renovación y revocación) · pruebas automatizadas: [`02-JWT-tests.txt`](Evidencias/02-JWT-tests.txt) · curl: [`02-JWT-curl.txt`](Evidencias/02-JWT-curl.txt) · **por HTTPS**: [`Evidencias/02-JWT-https/`](Evidencias/02-JWT-https/) |
-| Passport | Capturas de Newman: [`Evidencias/03-Passport/`](Evidencias/03-Passport/) · 20 solicitudes y 23 aserciones reales · reporte [`reporte-newman.html`](Evidencias/03-Passport/reporte-newman.html) |
+| Passport | [Capturas y reporte de Newman por HTTPS](Evidencias/03-Passport/) · 20 solicitudes y 23 aserciones · [Pruebas automatizadas](Evidencias/03-Passport-tests.txt) |
 | API Key | [Capturas y reporte de la colección por HTTPS](Evidencias/04-API-Key/) · [Pruebas automatizadas](Evidencias/04-API-Key-tests.txt) · [Desactivación de la misma clave](Evidencias/04-API-Key-desactivacion.txt) |
 | Basic Auth | Capturas de la colección de Postman, **solo por HTTPS** con certificado verificado: [`Evidencias/05-Basic-Auth-https/`](Evidencias/05-Basic-Auth-https/) (resumen, autenticación, recursos, credenciales ausentes o inválidas, credenciales mal formadas) · pruebas automatizadas: [`05-Basic-Auth-tests.txt`](Evidencias/05-Basic-Auth-tests.txt) · curl (HTTP rechazado con 403 sin enviar credenciales, HTTPS verificado, hash en la BD): [`05-Basic-Auth-curl.txt`](Evidencias/05-Basic-Auth-curl.txt) |
 
@@ -104,7 +104,13 @@ Otras alternativas comunes: access tokens muy cortos (5–15 min) con refresh to
 servidor (solo estos se revocan), o un campo "tokens válidos desde" por usuario comparado con `iat`.
 Todas agregan estado: la revocación inmediata y el JWT totalmente stateless son objetivos opuestos.
 
-### 5. ¿Qué roles desempeñan el Resource Owner, el OAuth Client, el Authorization Server y el Resource Server? — *Emesis*
+### 5. ¿Qué aporta OAuth 2.0 que no ofrece una autenticación sencilla mediante API Key?
+
+Passport separa la credencial de la aplicación del token que se presenta al consumir el recurso. En este proyecto, el Sistema de Biblioteca presenta su `client_id` y `client_secret` a `/oauth/token`. Passport emite un token de una hora con scopes explícitos. La colección comprueba que un token con `estudiantes:read` puede consultar estudiantes (`200`) y recibe `403` al intentar registrarlos. Revocar ese token en `/api/logout` hace que su siguiente uso reciba `401` y permite que otro token del mismo cliente siga vigente.
+
+En el Proyecto 4, la aplicación presenta la misma `X-API-Key` en cada solicitud. La clave identifica al consumidor activo y habilita el acceso académico que el proyecto definió para él. El administrador desactiva la clave para terminar ese acceso. En el escenario OAuth se puede otorgar alcance y vigencia a cada token y revocarlo individualmente mientras se conserva el registro del cliente. OAuth 2.0 también admite flujos de delegación de usuario en otros escenarios. En este taller se usa Client Credentials, con identidad de aplicación.
+
+#### Roles en el escenario de Biblioteca — *Emesis*
 
 En el Proyecto 3, estos cuatro roles aparecen así:
 

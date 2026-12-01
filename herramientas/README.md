@@ -42,8 +42,10 @@ bash herramientas/evidencias.sh 01-Sanctum Postman/Sanctum.postman_collection.js
 # Proyecto 2 - JWT
 bash herramientas/evidencias.sh 02-JWT Postman/JWT.postman_collection.json http://localhost:8001/api --env-var password=password
 
-# Proyecto 3 - Passport
-bash herramientas/evidencias.sh 03-Passport Postman/Passport.postman_collection.json http://localhost:8001/api --env-var client_id=... --env-var client_secret=...
+# Proyecto 3 - Passport (proxy HTTPS en 8443)
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  EVIDENCIAS_ENTORNO="$PWD/Postman/Passport.postman_environment.local.json" \
+  bash herramientas/evidencias.sh 03-Passport Postman/Passport.postman_collection.json https://127.0.0.1:8443/api
 
 # Proyecto 4 - API Key
 bash herramientas/evidencias.sh 04-API-Key Postman/API-Key.postman_collection.json http://localhost:8001/api --env-var api_key=... --env-var api_key_otra_app=...
@@ -61,29 +63,29 @@ nuevas; en Windows use Git Bash):
 | Archivo | Función |
 |---|---|
 | `https-cert.sh` | Crea un certificado autofirmado para `localhost` en `herramientas/.certs/` (carpeta ignorada por Git: la clave privada nunca se sube) |
-| `https-proxy.js` | Escucha en HTTPS (por defecto `8443`) y reenvía a `php artisan serve` (por defecto `8001`) con `X-Forwarded-Proto: https` |
+| `https-proxy.js` | Escucha en `127.0.0.1` por HTTPS (por defecto `8443`) y reenvía a `php artisan serve` (por defecto `8001`) con `X-Forwarded-Proto: https` |
 
 ```bash
 bash herramientas/https-cert.sh                                   # una sola vez (válido 30 días)
 
 cd Proyecto-0X-...
 php artisan migrate:fresh --seed
-php artisan serve --port=8001                                     # terminal 1
+php artisan serve --host=127.0.0.1 --port=8001                    # terminal 1
 
 node herramientas/https-proxy.js 8443 8001                        # terminal 2 (desde la raíz del repositorio)
 
-bash herramientas/evidencias.sh 0X-Nombre-https Postman/Nombre.postman_collection.json \
-     https://localhost:8443/api --env-var password=password --insecure      # terminal 3
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  bash herramientas/evidencias.sh 0X-Nombre-https Postman/Nombre.postman_collection.json \
+  https://127.0.0.1:8443/api --env-var password=password            # terminal 3
 ```
 
-- `--insecure` es necesario porque el certificado es autofirmado (en Newman equivale a desactivar la
-  verificación; en Postman es *Settings > SSL certificate verification > OFF*). En producción se usa un
-  certificado real y **no** se desactiva la verificación.
-- Con `curl`: `-k` acepta el certificado autofirmado; sin `-k` la conexión se rechaza
-  (`self-signed certificate`), que es el comportamiento correcto.
+- Newman confía en el certificado indicado en `NODE_EXTRA_CA_CERTS`. En Postman, agréguelo como
+  certificado CA en *Settings > Certificates* y conserve habilitada la verificación TLS. En `curl`,
+  use `--cacert herramientas/.certs/localhost.crt`. En producción use un certificado válido del dominio.
+- `EVIDENCIAS_ENTORNO` permite seleccionar un entorno local distinto del ejemplo común. La ejecución
+  devuelve el estado de Newman y genera las evidencias si hay un reporte disponible.
 - Alternativas con certificado de confianza local: Laravel Herd / Valet (`secure`) o Laragon (SSL).
-- Evidencias ya generadas por HTTPS: `Comparacion/Evidencias/01-Sanctum-https/`,
-  `Comparacion/Evidencias/02-JWT-https/` y `Comparacion/Evidencias/HTTPS-curl.txt`.
+- Evidencias ya generadas por HTTPS en [el índice de pruebas](../Comparacion/Comparacion-mecanismos.md#2-evidencias).
 
 ## Recomendaciones para que las capturas salgan bien
 

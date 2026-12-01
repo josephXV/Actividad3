@@ -186,7 +186,7 @@ el certificado de prueba se agrega como autoridad de confianza solo para los com
 Desde la **raíz** del repositorio:
 
 ```bash
-bash herramientas/https-cert.sh        # una vez: crea herramientas/.certs/localhost.crt (CN y SAN localhost; ignorado por Git)
+bash herramientas/https-cert.sh        # una vez: crea herramientas/.certs/localhost.crt (válido para localhost y 127.0.0.1; ignorado por Git)
 
 # Terminal 1 – Laravel escuchando SOLO en loopback (nadie más en la red lo alcanza por HTTP)
 cd Proyecto-05-Basic-Auth
@@ -197,16 +197,16 @@ php artisan serve --host=127.0.0.1 --port=8001
 node herramientas/https-proxy.js 8443 8001
 
 # Terminal 3 – prueba, verificando el certificado
-curl --cacert herramientas/.certs/localhost.crt -u admin@academica.test:password https://localhost:8443/api/me
+curl --cacert herramientas/.certs/localhost.crt -u admin@academica.test:password https://127.0.0.1:8443/api/me
 ```
 
 | Comprobación | Comando | Resultado esperado |
 |---|---|---|
 | Credenciales válidas por HTTPS | el `curl --cacert ...` anterior | 200 con `"https": true` |
 | HTTP se rechaza (sin enviar credenciales) | `curl http://127.0.0.1:8001/api/me` | 403 `https_requerido` |
-| El cliente no confía en un certificado desconocido | `curl https://localhost:8443/api/me` (sin `--cacert`) | error 60, no se envía nada |
+| El cliente no confía en un certificado desconocido | `curl https://127.0.0.1:8443/api/me` (sin `--cacert`) | error 60, no se envía nada |
 
-**Postman:** `base_url = https://localhost:8443/api`. Dejar activada *Settings > SSL certificate
+**Postman:** `base_url = https://127.0.0.1:8443/api`. Dejar activada *Settings > SSL certificate
 verification* y agregar `herramientas/.certs/localhost.crt` en *Settings > Certificates > CA
 Certificates*.
 
@@ -255,7 +255,7 @@ credenciales, casos de error, hash en la BD):
 
 Colección: [`../Postman/Basic-Auth.postman_collection.json`](../Postman/Basic-Auth.postman_collection.json)
 (usar con `../Postman/Taller.postman_environment.example.json`, cambiando `base_url` a
-`https://localhost:8443/api` o `https://api-academica-basic.test/api`, y llenando `password`). La
+`https://127.0.0.1:8443/api` o `https://api-academica-basic.test/api`, y llenando `password`). La
 colección tiene autorización **Basic Auth** con `{{email}}` y `{{password}}`, así que Postman arma
 el encabezado en cada solicitud. Carpetas:
 
@@ -274,7 +274,7 @@ desde la raíz del repositorio:
 ```bash
 NODE_EXTRA_CA_CERTS=herramientas/.certs/localhost.crt \
 bash herramientas/evidencias.sh 05-Basic-Auth-https Postman/Basic-Auth.postman_collection.json \
-     https://localhost:8443/api --env-var password=password
+     https://127.0.0.1:8443/api --env-var password=password
 ```
 
 Revisar en la salida de Newman que las filas `requests`, `test-scripts` y `assertions` tengan **0**
