@@ -1,0 +1,16 @@
+# Configuración mínima de OpenSSL para el certificado de DESARROLLO de localhost.
+# La usa instalar.php (así funciona también en Windows sin Git Bash ni openssl.cnf del sistema).
+[ req ]
+distinguished_name = dn
+x509_extensions    = v3_localhost
+prompt             = no
+
+[ dn ]
+CN = localhost
+
+[ v3_localhost ]
+basicConstraints     = critical, CA:TRUE
+keyUsage             = critical, digitalSignature, keyEncipherment, keyCertSign
+extendedKeyUsage     = serverAuth
+subjectAltName       = DNS:localhost, IP:127.0.0.1
+subjectKeyIdentifier = hash

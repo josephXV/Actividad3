@@ -35,6 +35,8 @@ Sistema de Biblioteca
 
 ## 2. Instalación y configuración
 
+> **Windows:** doble clic en [`iniciar.bat`](iniciar.bat) instala, prueba y levanta este proyecto por HTTPS automáticamente (ver [Inicio rápido](../README.md#inicio-rápido-en-windows-doble-clic)). Los pasos manuales siguen abajo.
+
 Use **PHP 8.4.1 o superior**, Composer 2, SQLite y las extensiones `pdo_sqlite`, `mbstring`, `openssl` y `sodium`. Las versiones fijadas para este proyecto requieren ese mínimo de PHP. `composer check-platform-reqs --lock` permite comprobar el entorno.
 
 Si usa PHP portable en Windows y OpenSSL no encuentra su configuración, indique la ruta de `openssl.cnf` de la instalación antes de ejecutar las pruebas y `passport:keys`. Para XAMPP instalado en `C:\xampp`, use `export OPENSSL_CONF='C:/xampp/apache/conf/openssl.cnf'` en Git Bash o `$env:OPENSSL_CONF='C:/xampp/apache/conf/openssl.cnf'` en PowerShell. Ajuste la ruta si usa otra distribución.

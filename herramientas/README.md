@@ -66,3 +66,13 @@ nuevas; en Windows use Git Bash):
 - Si el login tiene `throttle`, esperar un minuto entre ejecuciones para no recibir 429.
 - Además de estas imágenes, conviene tomar 2 o 3 capturas de la ventana de Postman en su
   computadora (por ejemplo, el login y una solicitud rechazada) por si el profesor las pide.
+
+## Instalación automática (`iniciar.bat` / `instalar.php`)
+
+- `iniciar-proyecto.bat`: lo llaman el `INICIAR.bat` de la raíz y el `iniciar.bat` de cada proyecto
+  (Windows). Comprueba herramientas, instala dependencias, ejecuta `instalar.php` y `php artisan test`,
+  y abre Laravel y el proxy HTTPS en ventanas separadas.
+- `instalar.php <tipo> <puerto_http> <puerto_https>`: multiplataforma e idempotente. Prepara `.env`,
+  la base SQLite y las credenciales de prueba del mecanismo, y crea el certificado de desarrollo con la
+  extensión `openssl` de PHP usando `openssl-localhost.cnf` (no necesita Git Bash ni `openssl.cnf` del
+  sistema). Escribe `CREDENCIALES-LOCALES.txt` en la carpeta del proyecto (ignorado por Git).

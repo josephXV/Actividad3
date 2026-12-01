@@ -26,6 +26,8 @@ Cliente ──GET /api/estudiantes  Authorization: Basic YWRtaW5A...──► Au
 
 ## 2. Instalación
 
+> **Windows:** doble clic en [`iniciar.bat`](iniciar.bat) instala, prueba y levanta este proyecto por HTTPS automáticamente (ver [Inicio rápido](../README.md#inicio-rápido-en-windows-doble-clic)). Los pasos manuales siguen abajo.
+
 ```bash
 composer install
 cp .env.example .env

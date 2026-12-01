@@ -16,6 +16,35 @@ una por cada mecanismo de autenticación. Cada carpeta es un proyecto Laravel **
 
 El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 
+## Inicio rápido en Windows (doble clic)
+
+1. Tener instalados **PHP 8.3+** (8.4.1+ con `sodium` para Passport), **Composer 2** y **Node.js 18+**
+   (Node solo levanta el proxy HTTPS).
+2. Abrir **`INICIAR.bat`** (menú para elegir el proyecto) o el **`iniciar.bat`** dentro de cada carpeta.
+
+El script hace todo automáticamente y se puede abrir las veces que se quiera:
+
+| Paso | Qué hace |
+|---|---|
+| 1 | Verifica PHP, extensiones y Composer; ejecuta `composer install` la primera vez |
+| 2 | Crea `.env`, `APP_KEY`, la base SQLite con datos de prueba y lo propio del mecanismo: `JWT_SECRET` (JWT), claves RSA y cliente OAuth "Sistema de Biblioteca" (Passport), tres API Keys —una desactivada— (API Key) |
+| 3 | Crea el certificado HTTPS de desarrollo `herramientas/.certs/localhost.crt` (con PHP, sin Git Bash) |
+| 4 | Ejecuta `php artisan test` |
+| 5 | Abre dos ventanas: Laravel (HTTP interno) y el proxy HTTPS en **`https://127.0.0.1:8443/api`** |
+| 6 | Muestra y guarda en `CREDENCIALES-LOCALES.txt` (fuera de Git) el usuario, la contraseña y las claves generadas para pegarlas en el entorno de Postman |
+
+Abra **un proyecto a la vez** (todos usan el puerto 8443); para detenerlo cierre las dos ventanas
+"NO CERRAR". En macOS/Linux se usan los mismos pasos desde la terminal:
+
+```bash
+cd Proyecto-01-Sanctum
+composer install
+php ../herramientas/instalar.php sanctum 8001 8443   # tipos: sanctum jwt passport apikey basic
+php artisan test
+php artisan serve --host=127.0.0.1 --port=8001 &
+node ../herramientas/https-proxy.js 8443 8001
+```
+
 ## Estructura
 
 ```text
@@ -26,6 +55,7 @@ El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 ├── Proyecto-04-API-Key/       # proyecto Laravel 13 completo (API Key)
 ├── Proyecto-05-Basic-Auth/    # proyecto Laravel 13 completo (HTTP Basic)
 ├── Postman/                   # una colección por proyecto + entorno de ejemplo
+├── INICIAR.bat               # menú de inicio rápido en Windows
 ├── herramientas/              # genera capturas de evidencia con Newman
 ├── Comparacion/
 │   ├── Comparacion-mecanismos.md

@@ -10,3 +10,6 @@ Postman/*environment*.local.json
 .DS_Store
 .idea/
 .vscode/
+
+# Datos de acceso generados por iniciar.bat
+CREDENCIALES-LOCALES.txt

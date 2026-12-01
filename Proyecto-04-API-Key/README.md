@@ -6,6 +6,8 @@ Cada aplicación integradora recibe su propia clave. El cliente la presenta en `
 
 ## Instalación
 
+> **Windows:** doble clic en [`iniciar.bat`](iniciar.bat) instala, prueba y levanta este proyecto por HTTPS automáticamente (ver [Inicio rápido](../README.md#inicio-rápido-en-windows-doble-clic)). Los pasos manuales siguen abajo.
+
 Use PHP 8.3 o superior con `pdo_sqlite`, `mbstring` y `openssl`, Composer 2 y Postman o Newman.
 
 ```bash
