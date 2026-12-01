@@ -22,7 +22,16 @@ En PowerShell, use `Copy-Item .env.example .env` para copiar el archivo. Los dat
 
 ### Endpoint HTTPS
 
-Use el puerto 8004 exclusivamente como destino del proxy en loopback. Para pruebas locales puede guardar el siguiente contenido en un `Caddyfile` local y ejecutar `caddy run --config Caddyfile` desde su carpeta.
+Con el backend en loopback, ejecute desde la raíz del repositorio en otra terminal.
+
+```bash
+bash herramientas/https-cert.sh
+node herramientas/https-proxy.js 8443 8004
+```
+
+Use `https://127.0.0.1:8443/api` como `base_url` y agregue `herramientas/.certs/localhost.crt` como CA de confianza en Postman. Para Newman configure `NODE_EXTRA_CA_CERTS` como indica la [guía común](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https).
+
+Si ya usa Caddy, puede guardar esta configuración en un `Caddyfile` local y ejecutar `caddy run --config Caddyfile` desde su carpeta.
 
 ```caddyfile
 {
@@ -91,8 +100,12 @@ Para Postman, importe la [colección API Key](../Postman/API-Key.postman_collect
 
 Ejecute la colección completa contra una base de prueba sembrada. Verificará identificación y ruta pública, recursos académicos, rechazos y desactivación. La solicitud de alta genera un identificador nuevo en cada ejecución. Antes de compartir el entorno, elimine los valores de las tres claves. Las evidencias y el registro de la transición `200 → 401` se encuentran junto a la [comparación del grupo](../Comparacion/Comparacion-mecanismos.md#2-evidencias).
 
-Con Newman puede ejecutar el mismo conjunto desde la raíz del repositorio. Guarde el entorno con los valores de prueba como `Postman/API-Key.postman_environment.local.json`, que Git ignora. Indique la CA de su proxy mediante `NODE_EXTRA_CA_CERTS` cuando Node necesite confiar en ese certificado. Puede usar también el [proxy HTTPS común](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https), con `node herramientas/https-proxy.js 8443 8004` y `base_url=https://127.0.0.1:8443/api`.
+Con Newman puede ejecutar el mismo conjunto desde la raíz del repositorio. Guarde el entorno con los valores de prueba como `Postman/API-Key.postman_environment.local.json`, que Git ignora. El siguiente comando usa el certificado del proxy común. Si usa Caddy, indique la ruta de su CA local.
 
 ```bash
-newman run Postman/API-Key.postman_collection.json -e Postman/API-Key.postman_environment.local.json
+npm install --prefix herramientas
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  node herramientas/node_modules/newman/bin/newman.js run \
+  Postman/API-Key.postman_collection.json \
+  -e Postman/API-Key.postman_environment.local.json
 ```
