@@ -13,7 +13,8 @@ class LimpiarJwtRevocados extends Command
 
     public function handle(): int
     {
-        $borrados = JwtRevocado::where('expires_at', '<', now())->delete();
+        $limite = now()->subSeconds(config('jwt.leeway'));
+        $borrados = JwtRevocado::where('expires_at', '<=', $limite)->delete();
 
         $this->info("Registros eliminados: {$borrados}");
 

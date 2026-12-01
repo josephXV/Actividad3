@@ -6,9 +6,8 @@
 # Uso (desde la raíz del repositorio, con el proyecto corriendo):
 #   bash herramientas/evidencias.sh <carpeta-salida> <coleccion.json> <base_url> [--env-var clave=valor ...]
 #
-# Ejemplo (Proyecto 1):
-#   bash herramientas/evidencias.sh 01-Sanctum Postman/Sanctum.postman_collection.json \
-#        http://localhost:8001/api --env-var password=password
+# Configure NODE_EXTRA_CA_CERTS y EVIDENCIAS_ENTORNO antes de ejecutar por HTTPS.
+# Consulte herramientas/README.md y el README del proyecto para preparar el entorno.
 set -euo pipefail
 
 if [ $# -lt 3 ]; then

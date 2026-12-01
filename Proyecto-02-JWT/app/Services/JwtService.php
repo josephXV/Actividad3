@@ -10,6 +10,7 @@ use Firebase\JWT\Key;
 use Firebase\JWT\SignatureInvalidException;
 use Illuminate\Support\Str;
 use RuntimeException;
+use TypeError;
 use UnexpectedValueException;
 
 /**
@@ -56,14 +57,21 @@ class JwtService
     {
         // La biblioteca usa time(); se sincroniza con el reloj de Laravel
         // (permite simular el paso del tiempo en las pruebas).
-        JWT::$timestamp = now()->getTimestamp();
-        JWT::$leeway = config('jwt.leeway');
+        $ahora = now()->getTimestamp();
+        $tolerancia = config('jwt.leeway');
+        $timestampAnterior = JWT::$timestamp;
+        $toleranciaAnterior = JWT::$leeway;
+        JWT::$timestamp = $ahora;
+        JWT::$leeway = $tolerancia;
 
         try {
             // El algoritmo lo fija el servidor a través de Key, no el token.
             $payload = JWT::decode($token, new Key($this->clave(), config('jwt.algo')));
+        } catch (TypeError $error) {
+            throw new UnexpectedValueException('Formato del token inválido', 0, $error);
         } finally {
-            JWT::$timestamp = null;
+            JWT::$timestamp = $timestampAnterior;
+            JWT::$leeway = $toleranciaAnterior;
         }
 
         if (($payload->iss ?? null) !== config('jwt.issuer')) {
@@ -74,6 +82,21 @@ class JwtService
             if (! isset($payload->{$claim})) {
                 throw new UnexpectedValueException("Falta el claim requerido: {$claim}");
             }
+        }
+
+        if (! is_string($payload->sub) || ! preg_match('/\A[1-9][0-9]*\z/', $payload->sub)
+            || ! is_string($payload->jti) || ! Str::isUuid($payload->jti)) {
+            throw new UnexpectedValueException('Identidad o identificador de token inválido');
+        }
+
+        $inicio = $payload->nbf ?? $payload->iat;
+        if (! is_int($payload->iat) || ! is_int($payload->exp) || ! is_int($inicio)
+            || $inicio < $payload->iat || $payload->exp <= $inicio) {
+            throw new UnexpectedValueException('Vigencia del token inválida');
+        }
+
+        if ($payload->iat > $ahora + $tolerancia) {
+            throw new BeforeValidException('La emisión del token está en el futuro');
         }
 
         return $payload;

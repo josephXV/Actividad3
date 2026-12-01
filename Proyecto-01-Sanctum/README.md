@@ -24,7 +24,7 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8001
 ```
 
 Usuarios de prueba creados por el seeder (contraseña = valor de `DEMO_USER_PASSWORD`, o `password` si se deja vacío):
@@ -146,28 +146,26 @@ Salida de la ejecución: [`../Comparacion/Evidencias/01-Sanctum-tests.txt`](../C
 
 ### Postman
 
-Colección: [`../Postman/Sanctum.postman_collection.json`](../Postman/Sanctum.postman_collection.json)
-(usar con `../Postman/Taller.postman_environment.example.json`). El login guarda el token en la
-variable `token` automáticamente; la carpeta "4. Revocación" genera dos tokens y demuestra que
-revocar uno no afecta al otro.
+Importe la [colección Sanctum](../Postman/Sanctum.postman_collection.json) y el [entorno de ejemplo](../Postman/Taller.postman_environment.example.json). Asigne `password` con el valor local del seeder y seleccione ese entorno. La carpeta de revocación emite dos tokens, revoca uno y confirma que el segundo conserva su acceso.
 
 ### Ejecutar por HTTPS
 
-El token personal viaja en el encabezado `Authorization`; quien lo intercepte puede usarlo hasta que
-expire o se revoque, por eso se debe servir **solo por HTTPS**. Para probarlo localmente:
+Mantenga el backend en loopback, como en la instalación, y ejecute desde la raíz del repositorio en otra terminal.
 
 ```bash
-bash herramientas/https-cert.sh                  # una vez: certificado autofirmado en herramientas/.certs/ (ignorado por Git)
-cd Proyecto-01-Sanctum && php artisan serve --host=127.0.0.1 --port=8001
-node herramientas/https-proxy.js 8443 8001       # otra terminal, desde la raíz del repositorio
-curl --cacert herramientas/.certs/localhost.crt https://127.0.0.1:8443/api/me   # verifica el certificado de prueba
+bash herramientas/https-cert.sh
+node herramientas/https-proxy.js 8443 8001
 ```
 
-En Postman: `base_url = https://127.0.0.1:8443/api`, agregar `herramientas/.certs/localhost.crt` en
-*Settings > Certificates > CA Certificates* y conservar activada la verificación TLS. Otras opciones: Herd/Valet/Laragon en modo seguro, o un proxy con certificado real
-en producción. Detalles en [`../herramientas/README.md`](../herramientas/README.md). Evidencias:
-[`../Comparacion/Evidencias/01-Sanctum-https/`](../Comparacion/Evidencias/01-Sanctum-https/) y
-[`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).
+Use `base_url=https://127.0.0.1:8443/api` y confíe en `herramientas/.certs/localhost.crt` en Postman con la verificación TLS activa. Consulte el procedimiento de confianza y la instalación del generador en la [guía común](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https).
+
+Para regenerar la [evidencia HTTPS](../Comparacion/Evidencias/01-Sanctum-https/), guarde el entorno de prueba como `Postman/Sanctum.postman_environment.local.json` y ejecute desde la raíz.
+
+```bash
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  EVIDENCIAS_ENTORNO="$PWD/Postman/Sanctum.postman_environment.local.json" \
+  bash herramientas/evidencias.sh 01-Sanctum-https Postman/Sanctum.postman_collection.json https://127.0.0.1:8443/api
+```
 
 ## 8. Decisiones técnicas
 

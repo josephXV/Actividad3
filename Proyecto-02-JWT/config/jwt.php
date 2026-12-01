@@ -26,6 +26,6 @@ return [
     'issuer' => env('JWT_ISSUER', 'api-academica-jwt'),
 
     // Tolerancia en segundos para diferencias de reloj entre servidores.
-    'leeway' => (int) env('JWT_LEEWAY', 0),
+    'leeway' => max(0, (int) env('JWT_LEEWAY', 0)),
 
 ];

@@ -56,7 +56,7 @@ php artisan key:generate
 php -r "echo 'JWT_SECRET='.base64_encode(random_bytes(64)).PHP_EOL;"   # copiar la salida al .env
 touch database/database.sqlite
 php artisan migrate --seed
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8002
 ```
 
 Usuarios de prueba creados por el seeder (contraseña = valor de `DEMO_USER_PASSWORD`, o `password` si se deja vacío):
@@ -158,9 +158,9 @@ Cada rechazo devuelve **401** con el encabezado `WWW-Authenticate: Bearer realm=
 | **Usar** | Encabezado `Authorization: Bearer <jwt>` |
 | **Validar** | `AutenticarJwt`: firma HMAC + `exp`/`nbf`/`iat` + `iss` + `jti` no revocado + usuario existente |
 | **Expirar** | Automática al pasar `JWT_TTL` minutos (claim `exp`) → 401 `token_expirado`. Es la defensa principal: un token robado solo sirve hasta su `exp`. |
-| **Renovar** | `POST /api/refresh` con un token **todavía válido**: devuelve uno nuevo con otra hora de expiración y revoca el anterior. Si el token ya expiró, el cliente debe **reautenticarse** con `/login`. |
+| **Renovar** | `POST /api/refresh` con un token vigente. La revocación del anterior y la emisión del nuevo se realizan en una transacción con un registro único por `jti`. Si expiró, el cliente debe autenticarse con `/login`. |
 | **Revocar** | `POST /api/logout` guarda el `jti` y su `exp` en `jwt_revocados`; desde ese momento el middleware rechaza ese token aunque la firma siga siendo válida. Revocar un token no afecta a los demás tokens del mismo usuario. |
-| **Limpieza** | `php artisan jwt:limpiar-revocados` borra los `jti` cuyo `exp` ya pasó (ya no hacen falta: el token sería rechazado por expirado). Se ejecuta a diario con el *scheduler*. |
+| **Limpieza** | `php artisan jwt:limpiar-revocados` borra los `jti` cuando termina `exp` más `JWT_LEEWAY`. La ejecución diaria requiere activar el scheduler de Laravel. |
 
 ### ¿La solución es stateless?
 
@@ -246,17 +246,11 @@ php artisan test
 | Extra: renovación | `test_refresh_emite_token_nuevo_y_revoca_el_anterior` | nuevo 200, viejo 401 |
 | Extra: usuario eliminado, limpieza, 422/404/201 | `test_token_de_usuario_eliminado_es_rechazado`, `test_comando_limpia_revocados_vencidos`, `test_login_sin_datos_devuelve_422`, `test_estudiante_inexistente_devuelve_404`, `test_registrar_estudiante_valida_y_crea`, `test_recursos_academicos_con_jwt_valido` | — |
 
-Resultado: **21 pruebas, 101 aserciones, todas correctas.** Salida:
-[`../Comparacion/Evidencias/02-JWT-tests.txt`](../Comparacion/Evidencias/02-JWT-tests.txt).
-Ejecución real con `curl` contra `php artisan serve`:
-[`../Comparacion/Evidencias/02-JWT-curl.txt`](../Comparacion/Evidencias/02-JWT-curl.txt).
+La suite también comprueba que una revocación se conserva durante la tolerancia de reloj y que un token renovado solo se puede reemplazar una vez. Consulte el [resultado de PHPUnit](../Comparacion/Evidencias/02-JWT-tests.txt).
 
 ### Postman
 
-Colección: [`../Postman/JWT.postman_collection.json`](../Postman/JWT.postman_collection.json)
-(usar con `../Postman/Taller.postman_environment.example.json`, cambiando `base_url` a
-`https://api-academica-jwt.test/api` o `http://127.0.0.1:8000/api`). El login guarda el JWT en la
-variable `token`. Carpetas:
+Importe la [colección JWT](../Postman/JWT.postman_collection.json) y el [entorno de ejemplo](../Postman/Taller.postman_environment.example.json). Seleccione el entorno, configure `base_url=https://127.0.0.1:8443/api` y asigne `password` con el valor local del seeder. El login guarda el JWT en la variable `token`. Carpetas:
 
 1. **Autenticación** – login correcto, contraseña incorrecta, sin datos (422), `/me`.
 2. **Recursos académicos** – estudiantes, estudiante 1, inexistente (404), registrar (201/422), materias, matrículas.
@@ -277,52 +271,26 @@ formas de probarlo. La colección usa la **A**; la **B** no necesita ninguna cla
 | **B** | Token real que expira | 1. En `.env` poner `JWT_TTL=1` y ejecutar `php artisan config:clear`.<br>2. `POST /api/login` y copiar el `access_token`.<br>3. Esperar más de 60 segundos.<br>4. `GET /api/me` con ese token. 5. Volver `JWT_TTL=60`. | 401 y `error = token_expirado` |
 | **C** | Prueba automatizada | `php artisan test --filter="expirado\|exp_en_el_pasado"` (una avanza el reloj con `$this->travel()`; la otra firma un token con `exp` pasado) | 2 pruebas correctas |
 
-Si `jwt_secret` queda vacío en la forma A, esa única solicitud falla (`token_invalido` en lugar de
-`token_expirado`); use entonces la forma B o C. Con `newman`:
-`--env-var "jwt_secret=<JWT_SECRET del .env>"` (ver `herramientas/README.md`).
+Para ejecutar la colección completa por Postman o Newman, configure `jwt_secret` con la clave de firma de una instancia local descartable. Si la deja vacía, puede comprobar la expiración con el token real descrito arriba o con PHPUnit.
 
 ### Ejecutar por HTTPS
 
-El JWT es una credencial "portador": **cualquiera que lo intercepte lo puede usar** hasta `exp`, por lo
-que en cualquier entorno real se debe servir solo por HTTPS. `php artisan serve` solo habla HTTP;
-para probar localmente por TLS hay tres opciones:
+Mantenga el backend en loopback en el puerto `8002`. Desde la raíz del repositorio, inicie el proxy en otra terminal.
 
-1. **Herd / Valet / Laragon** con el sitio en modo seguro (`herd secure`, o "SSL" en Laragon):
-   `https://api-academica-jwt.test/api`. Usan un certificado local de confianza.
-2. **Proxy incluido en el repositorio** (solo Node y openssl; funciona igual en Windows con Git Bash):
-   ```bash
-   bash herramientas/https-cert.sh                   # una vez: crea herramientas/.certs/ (ignorado por Git)
-   cd Proyecto-02-JWT && php artisan serve --host=127.0.0.1 --port=8001
-   node herramientas/https-proxy.js 8443 8001        # en otra terminal, desde la raíz del repositorio
-   curl --cacert herramientas/.certs/localhost.crt https://127.0.0.1:8443/api/me   # verifica el certificado de prueba
-   ```
-   Postman: `base_url = https://127.0.0.1:8443/api`, importar `herramientas/.certs/localhost.crt` en
-   *Settings > Certificates > CA Certificates* y conservar activada la verificación TLS.
-3. **Producción:** Nginx/Apache o un balanceador con certificado de una autoridad (p. ej. Let's Encrypt),
-   redirección de HTTP a HTTPS y cabecera HSTS. En Laravel, `URL::forceScheme('https')` y
-   `trustProxies` si hay un proxy delante.
+```bash
+bash herramientas/https-cert.sh
+node herramientas/https-proxy.js 8443 8002
+```
 
-Con el certificado autofirmado, `curl` **sin** `--cacert` rechaza la conexión (`SSL certificate problem:
-self-signed certificate`): es el comportamiento correcto, el cliente no confía en un emisor
-desconocido. Evidencias de la ejecución por HTTPS (25 solicitudes, 36 pruebas, 0 fallidas):
-[`../Comparacion/Evidencias/02-JWT-https/`](../Comparacion/Evidencias/02-JWT-https/) y
-[`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).
-
-**Capturas de evidencia** generadas ejecutando la colección con Newman (25 solicitudes, 36 pruebas,
-0 fallidas): [`../Comparacion/Evidencias/02-JWT-https/`](../Comparacion/Evidencias/02-JWT-https/) (por HTTPS) y
-[`../Comparacion/Evidencias/02-JWT/`](../Comparacion/Evidencias/02-JWT/). Para regenerarlas por HTTPS,
-con el proyecto y el proxy corriendo como en la opción 2 y la base recién sembrada, desde la raíz:
+Agregue `herramientas/.certs/localhost.crt` como certificado de confianza en Postman y mantenga activa la verificación TLS. Los pasos comunes están en la [guía de HTTPS](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https). Guarde el entorno con credenciales de prueba como `Postman/JWT.postman_environment.local.json`, ignorado por Git. Para regenerar las [evidencias HTTPS](../Comparacion/Evidencias/02-JWT-https/), ejecute desde la raíz.
 
 ```bash
 NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
-  bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json https://127.0.0.1:8443/api \
-  --env-var password=password --env-var "jwt_secret=$(grep '^JWT_SECRET=' Proyecto-02-JWT/.env | cut -d= -f2-)"
+  EVIDENCIAS_ENTORNO="$PWD/Postman/JWT.postman_environment.local.json" \
+  bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json https://127.0.0.1:8443/api
 ```
 
-El último argumento lee `JWT_SECRET` del `.env` local solo para esa ejecución; no se escribe en la colección.
-
-Para ver el contenido de un token se puede pegar en <https://jwt.io>: el payload se lee sin conocer
-la clave, lo que demuestra que **JWT firma pero no cifra**.
+El payload se puede inspeccionar localmente. La firma permite verificar su integridad y origen. El contenido sigue siendo legible y se deben manejar los tokens como credenciales.
 
 ## 10. Decisiones técnicas
 
@@ -337,8 +305,7 @@ la clave, lo que demuestra que **JWT firma pero no cifra**.
   contra fuerza bruta.
 - **Reloj sincronizado** con Laravel (`JWT::$timestamp = now()`), lo que permite probar la expiración
   con `$this->travel()`.
-- **Revocación por `jti`** en lugar de guardar el token completo; los registros se borran cuando
-  expiran.
+- **Revocación por `jti`.** Los registros se eliminan una vez vencido el token y concluida la tolerancia configurada.
 - La lógica de autenticación (servicio, middleware, `AuthController`) está separada de la lógica
   académica (los controladores académicos no cambiaron).
 - **HTTPS:** el JWT es una credencial "portador"; quien lo intercepte puede usarlo hasta `exp`. En

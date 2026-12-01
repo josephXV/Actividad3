@@ -20,52 +20,6 @@ Los tokens, contraseñas, `client_secret` y API Keys se **ocultan** automáticam
   npx playwright install chromium
   ```
 
-## Uso
-
-1. Levantar el proyecto en una terminal (con la base recién sembrada):
-   ```bash
-   cd Proyecto-0X-...
-   php artisan migrate:fresh --seed
-   php artisan serve --port=8001
-   ```
-2. En otra terminal, desde la **raíz** del repositorio:
-   ```bash
-   bash herramientas/evidencias.sh <carpeta-salida> <coleccion.json> <base_url> [--env-var clave=valor ...]
-   ```
-
-Las variables secretas se pasan con `--env-var` (nunca se escriben en la colección). Todas las
-ejecuciones van **por HTTPS** con el proxy de la sección siguiente y verificando el certificado de
-prueba. Ejemplos, desde la raíz del repositorio:
-
-```bash
-export NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt"
-B=https://127.0.0.1:8443/api
-
-# Proyecto 1 - Sanctum
-bash herramientas/evidencias.sh 01-Sanctum-https Postman/Sanctum.postman_collection.json $B --env-var password=password
-
-# Proyecto 2 - JWT (la prueba de expiración firma un token con el JWT_SECRET del .env local)
-bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json $B --env-var password=password \
-  --env-var "jwt_secret=$(grep '^JWT_SECRET=' Proyecto-02-JWT/.env | cut -d= -f2-)"
-
-# Proyecto 3 - Passport (client_id y client_secret de `php artisan passport:client --client`)
-EVIDENCIAS_ENTORNO="$PWD/Postman/Passport.postman_environment.local.json" \
-  bash herramientas/evidencias.sh 03-Passport Postman/Passport.postman_collection.json $B
-
-# Proyecto 4 - API Key (claves impresas por `php artisan apikey:crear`; la tercera, ya desactivada)
-EVIDENCIAS_ENTORNO="$PWD/Postman/API-Key.postman_environment.example.json" \
-  bash herramientas/evidencias.sh 04-API-Key Postman/API-Key.postman_collection.json $B \
-  --env-var api_key=CLAVE_BIBLIOTECA --env-var api_key_otra_app=CLAVE_REGISTRO --env-var api_key_desactivada=CLAVE_DESACTIVADA
-
-# Proyecto 5 - Basic Auth
-bash herramientas/evidencias.sh 05-Basic-Auth-https Postman/Basic-Auth.postman_collection.json $B --env-var password=password
-```
-
-`CLAVE_BIBLIOTECA`, `CLAVE_REGISTRO` y `CLAVE_DESACTIVADA` se reemplazan por las claves que imprime
-cada `apikey:crear` (ver [`../Proyecto-04-API-Key/README.md`](../Proyecto-04-API-Key/README.md)).
-`Postman/Passport.postman_environment.local.json` es una copia local del entorno de ejemplo con
-`client_id` y `client_secret` llenos; el `.gitignore` la excluye del repositorio.
-
 ## Ejecutar y generar evidencias por HTTPS
 
 Las credenciales y los tokens solo deben viajar por HTTPS. `php artisan serve` solo habla HTTP, así
@@ -77,19 +31,23 @@ nuevas; en Windows use Git Bash):
 | `https-cert.sh` | Crea un certificado autofirmado para `localhost` en `herramientas/.certs/` (carpeta ignorada por Git: la clave privada nunca se sube) |
 | `https-proxy.js` | Escucha en `127.0.0.1` por HTTPS (por defecto `8443`) y reenvía a `php artisan serve` (por defecto `8001`) con `X-Forwarded-Proto: https` |
 
-```bash
-bash herramientas/https-cert.sh                                   # una sola vez (válido 30 días)
+1. Siga el README del proyecto para preparar una base de prueba y levantar el backend en `127.0.0.1`. Anote su puerto.
+2. Desde la raíz del repositorio, genere el certificado de prueba y arranque el proxy. Este ejemplo usa el backend de Sanctum en `8001`.
 
-cd Proyecto-0X-...
-php artisan migrate:fresh --seed
-php artisan serve --host=127.0.0.1 --port=8001                    # terminal 1
+   ```bash
+   bash herramientas/https-cert.sh
+   node herramientas/https-proxy.js 8443 8001
+   ```
 
-node herramientas/https-proxy.js 8443 8001                        # terminal 2 (desde la raíz del repositorio)
+3. Configure el entorno de prueba y guárdelo con el sufijo `.postman_environment.local.json`. Incluya las credenciales ficticias y `base_url=https://127.0.0.1:8443/api`. Desde la raíz, ejecute en otra terminal.
 
-NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
-  bash herramientas/evidencias.sh 0X-Nombre-https Postman/Nombre.postman_collection.json \
-  https://127.0.0.1:8443/api --env-var password=password            # terminal 3
-```
+   ```bash
+   NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+     EVIDENCIAS_ENTORNO="$PWD/Postman/Sanctum.postman_environment.local.json" \
+     bash herramientas/evidencias.sh 01-Sanctum-https Postman/Sanctum.postman_collection.json https://127.0.0.1:8443/api
+   ```
+
+4. Para otro mecanismo use su colección, entorno y carpeta de evidencias del [índice de la entrega](../README.md#entregables-y-pruebas). Reemplace solo el puerto del backend en el comando del proxy.
 
 - Newman confía en el certificado indicado en `NODE_EXTRA_CA_CERTS`. En Postman, agréguelo como
   certificado CA en *Settings > Certificates* y conserve habilitada la verificación TLS. En `curl`,

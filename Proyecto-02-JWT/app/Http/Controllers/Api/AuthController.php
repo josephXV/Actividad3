@@ -10,6 +10,7 @@ use App\Services\JwtService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -63,11 +64,18 @@ class AuthController extends Controller
 
     public function refresh(Request $request): JsonResponse
     {
-        // Renovación: el token actual (todavía válido) se cambia por uno nuevo
-        // y el anterior queda revocado para que no puedan circular los dos.
-        $this->revocar($request);
+        // El índice único admite una sola rotación. Si emitir falla, se revierte la revocación.
+        return DB::transaction(function () use ($request): JsonResponse {
+            if (! $this->revocar($request)) {
+                return response()->json([
+                    'message' => 'No autenticado: credenciales ausentes, inválidas o expiradas.',
+                    'error' => 'token_revocado',
+                    'detalle' => 'El token fue revocado.',
+                ], 401, ['WWW-Authenticate' => 'Bearer realm="api-academica-jwt", error="invalid_token"']);
+            }
 
-        return $this->respuestaConToken($request->user(), 'Token renovado');
+            return $this->respuestaConToken($request->user(), 'Token renovado');
+        });
     }
 
     public function logout(Request $request): JsonResponse
@@ -79,14 +87,14 @@ class AuthController extends Controller
         ]);
     }
 
-    private function revocar(Request $request): void
+    private function revocar(Request $request): bool
     {
         $payload = $request->attributes->get('jwt');
 
-        JwtRevocado::firstOrCreate(
+        return JwtRevocado::query()->createOrFirst(
             ['jti' => $payload->jti],
             ['user_id' => $request->user()->getKey(), 'expires_at' => $this->fecha($payload->exp)],
-        );
+        )->wasRecentlyCreated;
     }
 
     private function respuestaConToken(User $user, string $mensaje): JsonResponse
