@@ -1,0 +1,13 @@
+{
+  "name": "taller-autenticacion-evidencias",
+  "private": true,
+  "description": "Ejecuta una colección de Postman con Newman y genera capturas PNG de evidencia.",
+  "scripts": {
+    "evidencias": "bash evidencias.sh"
+  },
+  "dependencies": {
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1",
+    "playwright": "^1.49.0"
+  }
+}
