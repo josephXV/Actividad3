@@ -1,0 +1,18 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+Runtime: PHP 8.3.6
+Configuration: Proyecto-01-Sanctum/phpunit.xml
+Time: 00:00.317, Memory: 52.50 MB
+Sanctum Auth (Tests\Feature\SanctumAuth)
+ Login con credenciales correctas devuelve token
+ Login con contrasena incorrecta devuelve 401
+ Login sin datos devuelve 422
+ Me con token valido
+ Estudiantes sin token devuelve 401
+ Estudiantes con token invalido devuelve 401
+ Estudiantes y materias con token valido
+ Registrar estudiante valida y crea
+ Estudiante inexistente devuelve 404
+ Logout revoca el token
+ Dos tokens revocar solo el actual
+ Token expirado es rechazado
+OK (12 tests, 45 assertions)

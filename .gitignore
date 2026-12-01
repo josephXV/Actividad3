@@ -1,0 +1,12 @@
+# Nunca versionar dependencias ni secretos
+vendor/
+node_modules/
+.env
+*.sqlite
+*.key
+*.pem
+oauth-*.key
+Postman/*environment*.local.json
+.DS_Store
+.idea/
+.vscode/
