@@ -1,0 +1,2 @@
+Salida de la suite PHPUnit ejecutada con Artisan (PHP 8.5.11, SQLite en memoria).
+{"tool":"phpunit","result":"passed","tests":10,"passed":10,"assertions":114,"duration_ms":827}
