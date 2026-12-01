@@ -69,7 +69,7 @@ preguntas** en la sección 3 de ese mismo archivo.
   validación de `POST /estudiantes`, respuestas JSON uniformes para 401/404.
 - Middleware temporal `AutenticacionPendiente` en los proyectos 2–5 (niega todo con 401).
 - Proyecto 1 completo: `install:api`, trait `HasApiTokens`, `AuthController` (login, me, logout,
-  logout-all), `auth:sanctum`, expiración configurable, `throttle` en login, 12 pruebas automatizadas.
+  logout-all), `auth:sanctum`, expiración configurable, `throttle` en login, 16 pruebas automatizadas (12 funcionales + 4 unitarias).
 - `Postman/Sanctum.postman_collection.json` y `Postman/Taller.postman_environment.example.json`.
 - Columna Sanctum de la comparación y evidencias en `Comparacion/Evidencias/01-*`.
 - Preguntas 1 y 8 respondidas en `Comparacion/Comparacion-mecanismos.md`.
