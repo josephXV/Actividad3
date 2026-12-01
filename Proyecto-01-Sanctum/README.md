@@ -147,6 +147,24 @@ Colección: [`../Postman/Sanctum.postman_collection.json`](../Postman/Sanctum.po
 variable `token` automáticamente; la carpeta "4. Revocación" genera dos tokens y demuestra que
 revocar uno no afecta al otro.
 
+### Ejecutar por HTTPS
+
+El token personal viaja en el encabezado `Authorization`; quien lo intercepte puede usarlo hasta que
+expire o se revoque, por eso se debe servir **solo por HTTPS**. Para probarlo localmente:
+
+```bash
+bash herramientas/https-cert.sh                  # una vez: certificado autofirmado en herramientas/.certs/ (ignorado por Git)
+cd Proyecto-01-Sanctum && php artisan serve --port=8001
+node herramientas/https-proxy.js 8443 8001       # otra terminal, desde la raíz del repositorio
+curl -k https://localhost:8443/api/me            # -k: certificado autofirmado de desarrollo
+```
+
+En Postman: `base_url = https://localhost:8443/api` y desactivar *SSL certificate verification*
+(solo en desarrollo). Otras opciones: Herd/Valet/Laragon en modo seguro, o un proxy con certificado real
+en producción. Detalles en [`../herramientas/README.md`](../herramientas/README.md). Evidencias:
+[`../Comparacion/Evidencias/01-Sanctum-https/`](../Comparacion/Evidencias/01-Sanctum-https/) y
+[`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).
+
 ## 8. Decisiones técnicas
 
 - **Mismo mensaje** para usuario inexistente y contraseña incorrecta: no revela qué correos existen.
