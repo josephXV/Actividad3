@@ -1,0 +1,61 @@
+Evidencia de ejecución por HTTPS - Proyecto 1 (Sanctum) y Proyecto 2 (JWT).
+Entorno: php artisan serve (HTTP, solo 127.0.0.1:8001) detrás de herramientas/https-proxy.js (HTTPS, puerto 8443).
+Certificado de desarrollo autofirmado creado con herramientas/https-cert.sh. Los tokens se ocultan.
+
+### 0. Certificado presentado por el servidor
+$ openssl s_client -connect localhost:8443 -servername localhost </dev/null | openssl x509 -noout -subject -issuer -dates
+subject=CN = localhost
+issuer=CN = localhost
+notBefore=Dec  1 02:04:23 2026 GMT
+notAfter=Dec 31 02:04:23 2026 GMT
+Protocolo negociado: Protocol  : TLSv1.3
+
+=================== Sanctum (Proyecto-01-Sanctum) ===================
+
+### Sanctum-1. Sin -k: el cliente rechaza el certificado autofirmado (esperado en desarrollo)
+$ curl -s https://localhost:8443/api/me
+curl: código de salida 60 (60 = certificado no verificable); ssl_verify_result=18 (18 = self-signed certificate)
+
+### Sanctum-2. Login por HTTPS con -k (200)
+$ curl -sk -w '\nHTTP %{http_code}' -X POST https://localhost:8443/api/login -d '{"email":"admin@academica.test","password":"<password>"}'
+{"message":"Autenticaci\u00f3n exitosa","user":{"id":1,"name":"Administrador Acad\u00e9mico","email":"admin@academica.test"},"token_type":"Bearer","token":"<oculto>","expires_at":"2026-12-02T02:14:57+00:00"}
+HTTP 200
+
+### Sanctum-3. /me con el token, por HTTPS (200)
+$ curl -sk -w '\nHTTP %{http_code}' -H 'Authorization: Bearer <token>' https://localhost:8443/api/me
+{"user":{"id":1,"name":"Administrador Acad\u00e9mico","email":"admin@academica.test"},"token":{"id":1,"name":"api-academica","last_used_at":"2026-12-01T02:14:57+00:00","expires_at":"2026-12-02T02:14:57+00:00"},"tokens_activos":2}
+HTTP 200
+
+### Sanctum-4. /estudiantes sin token, por HTTPS (401)
+$ curl -sk -w '\nHTTP %{http_code}' https://localhost:8443/api/estudiantes
+{"message":"No autenticado: credenciales ausentes, inv\u00e1lidas o expiradas."}
+HTTP 401
+
+### Sanctum-5. /estudiantes con token, por HTTPS (200, solo código)
+$ curl -sk -o /dev/null -w 'HTTP %{http_code}' -H 'Authorization: Bearer <token>' https://localhost:8443/api/estudiantes
+HTTP 200
+
+=================== JWT (Proyecto-02-JWT) ===================
+
+### JWT-1. Sin -k: el cliente rechaza el certificado autofirmado (esperado en desarrollo)
+$ curl -s https://localhost:8443/api/me
+curl: código de salida 60 (60 = certificado no verificable); ssl_verify_result=18 (18 = self-signed certificate)
+
+### JWT-2. Login por HTTPS con -k (200)
+$ curl -sk -w '\nHTTP %{http_code}' -X POST https://localhost:8443/api/login -d '{"email":"admin@academica.test","password":"<password>"}'
+{"message":"Autenticaci\u00f3n exitosa","user":{"id":1,"name":"Administrador Acad\u00e9mico","email":"admin@academica.test"},"token_type":"Bearer","access_token":"<oculto>","expires_in":3600,"expires_at":"2026-12-01T03:15:03+00:00"}
+HTTP 200
+
+### JWT-3. /me con el token, por HTTPS (200)
+$ curl -sk -w '\nHTTP %{http_code}' -H 'Authorization: Bearer <token>' https://localhost:8443/api/me
+{"user":{"id":1,"name":"Administrador Acad\u00e9mico","email":"admin@academica.test"},"token":{"jti":"dd261d1b-943e-45f4-a0e6-41900d701eb3","iss":"api-academica-jwt","sub":"1","issued_at":"2026-12-01T02:15:03+00:00","expires_at":"2026-12-01T03:15:03+00:00","expires_in":3600}}
+HTTP 200
+
+### JWT-4. /estudiantes sin token, por HTTPS (401)
+$ curl -sk -w '\nHTTP %{http_code}' https://localhost:8443/api/estudiantes
+{"message":"No autenticado: credenciales ausentes, inv\u00e1lidas o expiradas.","error":"token_ausente","detalle":"Falta el encabezado Authorization: Bearer <token>."}
+HTTP 401
+
+### JWT-5. /estudiantes con token, por HTTPS (200, solo código)
+$ curl -sk -o /dev/null -w 'HTTP %{http_code}' -H 'Authorization: Bearer <token>' https://localhost:8443/api/estudiantes
+HTTP 200

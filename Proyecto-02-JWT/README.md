@@ -262,9 +262,51 @@ variable `token`. Carpetas:
 2. **Recursos académicos** – estudiantes, estudiante 1, inexistente (404), registrar (201/422), materias, matrículas.
 3. **Credenciales ausentes o inválidas** – sin `Authorization`, texto que no es JWT, carácter
    modificado (un *pre-request script* altera el token guardado), token firmado con otra clave.
-4. **Expiración** – token con `exp` en el pasado (variable `token_expirado`; ver nota en la colección).
+4. **Expiración** – token con `exp` en el pasado (ver "Cómo repetir la prueba de expiración").
 5. **Renovación y revocación** – login A y B, logout A, `/me` con A (401), `/me` con B (200), refresh
    con B, `/me` con B viejo (401) y con el nuevo (200).
+
+### Cómo repetir la prueba de expiración
+
+Un JWT expirado no se puede obtener con el login normal (dura `JWT_TTL` = 60 min), así que hay tres
+formas de probarlo. La colección usa la **A**; la **B** no necesita ninguna clave en Postman.
+
+| | Forma | Pasos | Resultado esperado |
+|---|---|---|---|
+| **A** | Postman (carpeta "4. Expiración") | 1. Importar la colección y `Postman/Taller.postman_environment.example.json`.<br>2. En el entorno, llenar `password` (`password` si `DEMO_USER_PASSWORD` está vacío) y **`jwt_secret` con el mismo valor de `JWT_SECRET` del `.env` local** (la variable es *secret*; no se sube al repositorio).<br>3. Ejecutar "Me - token expirado". Un *pre-request script* firma, con esa clave, un token con `exp` de hace una hora. | 401 y `error = token_expirado` |
+| **B** | Token real que expira | 1. En `.env` poner `JWT_TTL=1` y ejecutar `php artisan config:clear`.<br>2. `POST /api/login` y copiar el `access_token`.<br>3. Esperar más de 60 segundos.<br>4. `GET /api/me` con ese token. 5. Volver `JWT_TTL=60`. | 401 y `error = token_expirado` |
+| **C** | Prueba automatizada | `php artisan test --filter="expirado\|exp_en_el_pasado"` (una avanza el reloj con `$this->travel()`; la otra firma un token con `exp` pasado) | 2 pruebas correctas |
+
+Si `jwt_secret` queda vacío en la forma A, esa única solicitud falla (`token_invalido` en lugar de
+`token_expirado`); use entonces la forma B o C. Con `newman`:
+`--env-var "jwt_secret=<JWT_SECRET del .env>"` (ver `herramientas/README.md`).
+
+### Ejecutar por HTTPS
+
+El JWT es una credencial "portador": **cualquiera que lo intercepte lo puede usar** hasta `exp`, por lo
+que en cualquier entorno real se debe servir solo por HTTPS. `php artisan serve` solo habla HTTP;
+para probar localmente por TLS hay tres opciones:
+
+1. **Herd / Valet / Laragon** con el sitio en modo seguro (`herd secure`, o "SSL" en Laragon):
+   `https://api-academica-jwt.test/api`. Usan un certificado local de confianza.
+2. **Proxy incluido en el repositorio** (solo Node y openssl; funciona igual en Windows con Git Bash):
+   ```bash
+   bash herramientas/https-cert.sh                   # una vez: crea herramientas/.certs/ (ignorado por Git)
+   cd Proyecto-02-JWT && php artisan serve --port=8001
+   node herramientas/https-proxy.js 8443 8001        # en otra terminal, desde la raíz del repositorio
+   curl -k https://localhost:8443/api/me            # -k: certificado autofirmado de desarrollo
+   ```
+   Postman: `base_url = https://localhost:8443/api` y desactivar *Settings > SSL certificate
+   verification* (o importar `herramientas/.certs/localhost.crt` como certificado de confianza).
+3. **Producción:** Nginx/Apache o un balanceador con certificado de una autoridad (p. ej. Let's Encrypt),
+   redirección de HTTP a HTTPS y cabecera HSTS. En Laravel, `URL::forceScheme('https')` y
+   `trustProxies` si hay un proxy delante.
+
+Con el certificado autofirmado, `curl` **sin** `-k` rechaza la conexión (`SSL certificate problem:
+self-signed certificate`): es el comportamiento correcto, el cliente no confía en un emisor
+desconocido. Evidencias de la ejecución por HTTPS (25 solicitudes, 36 pruebas, 0 fallidas):
+[`../Comparacion/Evidencias/02-JWT-https/`](../Comparacion/Evidencias/02-JWT-https/) y
+[`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).
 
 **Capturas de evidencia** generadas ejecutando la colección con Newman (25 solicitudes, 36 pruebas,
 0 fallidas): [`../Comparacion/Evidencias/02-JWT/`](../Comparacion/Evidencias/02-JWT/). Para regenerarlas
@@ -273,6 +315,9 @@ variable `token`. Carpetas:
 ```bash
 bash herramientas/evidencias.sh 02-JWT Postman/JWT.postman_collection.json http://localhost:8001/api \
      --env-var password=password --env-var jwt_secret=<JWT_SECRET del .env local>
+# por HTTPS (proxy de herramientas/https-proxy.js en el puerto 8443):
+bash herramientas/evidencias.sh 02-JWT-https Postman/JWT.postman_collection.json https://localhost:8443/api \
+     --env-var password=password --env-var jwt_secret=<JWT_SECRET del .env local> --insecure
 ```
 
 Para ver el contenido de un token se puede pegar en <https://jwt.io>: el payload se lee sin conocer
