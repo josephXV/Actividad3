@@ -16,7 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Confiar en X-Forwarded-Proto solo del proxy TLS local
+        // (herramientas/https-proxy.js, Nginx, etc.) para que isSecure() sea correcto.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Toda la API responde en JSON.

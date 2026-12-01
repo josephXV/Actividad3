@@ -1,0 +1,697 @@
+{
+ "info": {
+  "name": "Proyecto 5 - HTTP Basic (api-academica-basic)",
+  "description": "Pruebas del Proyecto 5 (HTTP Basic Authentication con middleware propio). Configure base_url, email y password en el entorno (no se incluyen contraseñas reales). No hay login ni logout: la colección usa autorización Basic, así que Postman envía 'Authorization: Basic base64(email:password)' en CADA solicitud. El proyecto solo atiende por HTTPS: use base_url https://localhost:8443/api (proxy de herramientas/) con la verificación de certificados activada.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "auth": {
+  "type": "basic",
+  "basic": [
+   {
+    "key": "username",
+    "value": "{{email}}",
+    "type": "string"
+   },
+   {
+    "key": "password",
+    "value": "{{password}}",
+    "type": "string"
+   }
+  ]
+ },
+ "item": [
+  {
+   "name": "1. Autenticación",
+   "item": [
+    {
+     "name": "Me - credenciales válidas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "pm.test('Identifica al usuario del entorno', () => pm.expect(pm.response.json().user.email).to.eql(pm.environment.get('email') || pm.collectionVariables.get('email')));",
+         "pm.test('No genera token', () => pm.expect(pm.response.json().autenticacion.token).to.be.null);",
+         "pm.test('No devuelve la contraseña', () => pm.expect(pm.response.json().user.password).to.be.undefined);",
+         "pm.test('No crea cookie de sesión', () => pm.expect(pm.response.headers.get('Set-Cookie')).to.be.undefined);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login - no existe (credenciales en cada solicitud)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "login"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "2. Recursos académicos",
+   "item": [
+    {
+     "name": "Listar estudiantes",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "pm.test('Devuelve estudiantes', () => pm.expect(pm.response.json().total).to.be.above(0));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Consultar estudiante 1",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes/1",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes",
+        "1"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Consultar estudiante inexistente",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes/9999",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes",
+        "9999"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar estudiante - datos inválidos",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"nombre\": \"\",\n  \"correo\": \"no-es-correo\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar estudiante",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellidos\": \"Rojas Mora\",\n  \"correo\": \"ana.{{$timestamp}}@academica.test\",\n  \"identificacion\": \"BA-{{$timestamp}}\",\n  \"fecha_nacimiento\": \"2004-05-10\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Listar materias",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/materias",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "materias"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Listar matrículas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/matriculas",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "matriculas"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3. Credenciales ausentes o inválidas",
+   "item": [
+    {
+     "name": "Estudiantes - sin Authorization",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('Incluye el desafío WWW-Authenticate', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Basic realm='));",
+         "pm.test('error = credenciales_ausentes', () => pm.expect(pm.response.json().error).to.eql('credenciales_ausentes'));",
+         "pm.test('No devuelve datos académicos', () => pm.expect(pm.response.json().data).to.be.undefined);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Estudiantes - contraseña incorrecta",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{email}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "contrasena-incorrecta",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('Incluye el desafío WWW-Authenticate', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Basic realm='));",
+         "pm.test('error = credenciales_invalidas', () => pm.expect(pm.response.json().error).to.eql('credenciales_invalidas'));",
+         "pm.test('No devuelve datos académicos', () => pm.expect(pm.response.json().data).to.be.undefined);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Estudiantes - usuario inexistente",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "nadie@academica.test",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{password}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('Incluye el desafío WWW-Authenticate', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Basic realm='));",
+         "pm.test('error = credenciales_invalidas', () => pm.expect(pm.response.json().error).to.eql('credenciales_invalidas'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar estudiante - sin Authorization",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"nombre\": \"No\",\n  \"apellidos\": \"Autorizado\",\n  \"correo\": \"no.autorizado@academica.test\",\n  \"identificacion\": \"X-0\",\n  \"fecha_nacimiento\": \"2004-05-10\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "4. Credenciales mal formadas",
+   "item": [
+    {
+     "name": "Me - Base64 inválido",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Basic esto-no-es-base64!!"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 400', () => pm.response.to.have.status(400));",
+         "pm.test('error = credenciales_mal_formadas', () => pm.expect(pm.response.json().error).to.eql('credenciales_mal_formadas'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me - sin ':' entre usuario y contraseña",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Basic {{basic_sin_dos_puntos}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "// base64('sindospuntos'): credencial sin separador ':'",
+         "pm.variables.set('basic_sin_dos_puntos', btoa('sindospuntos'));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 400', () => pm.response.to.have.status(400));",
+         "pm.test('error = credenciales_mal_formadas', () => pm.expect(pm.response.json().error).to.eql('credenciales_mal_formadas'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me - esquema Bearer en lugar de Basic",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer abc.def.ghi"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('Incluye el desafío WWW-Authenticate', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Basic realm='));",
+         "pm.test('error = esquema_invalido', () => pm.expect(pm.response.json().error).to.eql('esquema_invalido'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
