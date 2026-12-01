@@ -22,14 +22,13 @@
 
 | Proyecto | Evidencias |
 |---|---|
-| Sanctum | [`Evidencias/01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt), [`Evidencias/01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) |
+| Sanctum | Capturas de la colección de Postman: [`Evidencias/01-Sanctum/`](Evidencias/01-Sanctum/) (resumen, autenticación, recursos, credenciales inválidas, revocación) · pruebas automatizadas: [`01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt) · curl: [`01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) |
 | JWT | _Pendiente_ |
 | Passport | _Pendiente_ |
 | API Key | _Pendiente_ |
 | Basic Auth | _Pendiente_ |
 
-> Las capturas de Postman se agregan en `Evidencias/` con el prefijo del proyecto
-> (por ejemplo `01-Sanctum-login.png`).
+> Las capturas se generan con `bash herramientas/evidencias.sh` (ver [`../herramientas/README.md`](../herramientas/README.md)).
 
 ## 3. Preguntas de análisis
 

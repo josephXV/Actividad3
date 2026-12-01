@@ -26,6 +26,7 @@ El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 ├── Proyecto-04-API-Key/       # base común lista para agregar API Key
 ├── Proyecto-05-Basic-Auth/    # base común lista para agregar HTTP Basic
 ├── Postman/                   # una colección por proyecto + entorno de ejemplo
+├── herramientas/              # genera capturas de evidencia con Newman
 ├── Comparacion/
 │   ├── Comparacion-mecanismos.md
 │   └── Evidencias/

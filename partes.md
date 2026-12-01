@@ -49,6 +49,13 @@ preguntas** en la sección 3 de ese mismo archivo.
    `GET /materias`, `GET /matriculas`.
 8. Códigos esperados: 200, 201, 401 (credencial ausente/inválida/expirada), 403 (autenticado sin
    permiso), 404, 422.
+9. **Evidencias (capturas):** al terminar su colección de Postman, generarlas con el script común
+   (instrucciones en [`herramientas/README.md`](herramientas/README.md)):
+   ```bash
+   bash herramientas/evidencias.sh 0X-Nombre Postman/Nombre.postman_collection.json http://localhost:8001/api --env-var password=password
+   ```
+   Esto crea `Comparacion/Evidencias/0X-Nombre/` con un PNG por carpeta de la colección y el reporte
+   HTML. Ver `Comparacion/Evidencias/01-Sanctum/` como ejemplo.
 
 ---
 
@@ -67,7 +74,8 @@ preguntas** en la sección 3 de ese mismo archivo.
 - Columna Sanctum de la comparación y evidencias en `Comparacion/Evidencias/01-*`.
 - Preguntas 1 y 8 respondidas en `Comparacion/Comparacion-mecanismos.md`.
 
-**Pendiente de Joseph:** capturas de Postman del Proyecto 1 (`Comparacion/Evidencias/01-Sanctum-*.png`).
+- Capturas de evidencia del Proyecto 1 en `Comparacion/Evidencias/01-Sanctum/` (colección ejecutada con
+  Newman: 21 solicitudes, 22 pruebas, 0 fallidas) y el generador reutilizable en `herramientas/`.
 
 ---
 
@@ -113,7 +121,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 
 - `Proyecto-02-JWT/README.md` (paquete y justificación, configuración de claves, emisión,
   validación, expiración, renovación, revocación, ¿stateless?).
-- `Postman/JWT.postman_collection.json` · evidencias `Comparacion/Evidencias/02-JWT-*`.
+- `Postman/JWT.postman_collection.json` · evidencias en `Comparacion/Evidencias/02-JWT/` (generadas con `herramientas/evidencias.sh`).
 - Columna **JWT** de la tabla y respuestas a las preguntas **3 y 4**.
 
 ---
@@ -164,7 +172,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 ### Entregables
 
 - `Proyecto-03-Passport/README.md` · `Postman/Passport.postman_collection.json` ·
-  evidencias `Comparacion/Evidencias/03-Passport-*`.
+  evidencias en `Comparacion/Evidencias/03-Passport/` (generadas con `herramientas/evidencias.sh`).
 - Columna **Passport** de la tabla y respuestas a las preguntas **5 y 6**.
 
 ---
@@ -203,7 +211,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 ### Entregables
 
 - `Proyecto-04-API-Key/README.md` · `Postman/API-Key.postman_collection.json` ·
-  evidencias `Comparacion/Evidencias/04-API-Key-*`.
+  evidencias en `Comparacion/Evidencias/04-API-Key/` (generadas con `herramientas/evidencias.sh`).
 - Columna **API Key** de la tabla y respuestas a las preguntas **2, 9 y 12**.
 
 ---
@@ -250,7 +258,7 @@ preguntas** en la sección 3 de ese mismo archivo.
 ### Entregables
 
 - `Proyecto-05-Basic-Auth/README.md` · `Postman/Basic-Auth.postman_collection.json` ·
-  evidencias `Comparacion/Evidencias/05-Basic-*`.
+  evidencias en `Comparacion/Evidencias/05-Basic-Auth/` (generadas con `herramientas/evidencias.sh`).
 
 ---
 
