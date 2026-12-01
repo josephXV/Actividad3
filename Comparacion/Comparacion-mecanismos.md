@@ -7,16 +7,16 @@
 
 | Criterio | Sanctum | JWT | Passport | API Key | Basic Auth |
 |---|---|---|---|---|---|
-| ¿Qué identidad verifica? | Una **persona** (registro de `users`) dueña del token | Una **persona** (`users`): el claim `sub` lleva su id y se carga el usuario de la BD en cada petición | Un **cliente OAuth** para comunicación servidor a servidor: el token lleva `oauth_client_id` y el cliente se busca en `oauth_clients` | _Pendiente – Franklin_ | _Pendiente – Jairo_ |
-| ¿Cómo se presenta la credencial? | `Authorization: Bearer <id>\|<token>` obtenido en `POST /api/login` | `Authorization: Bearer <header.payload.firma>` obtenido en `POST /api/login` | `POST /oauth/token` obtiene un Bearer con `client_id`, `client_secret` y scope; luego `Authorization: Bearer <token>` | | |
-| ¿Dónde se valida? | Middleware `auth:sanctum`: busca el token por id en `personal_access_tokens` y compara el hash SHA-256 | Middleware propio `AutenticarJwt` + `JwtService`: verifica la firma HS256 con `JWT_SECRET` y los claims `exp`, `nbf`, `iss`, `jti`; **no** busca el token en la BD | Middleware `AutenticacionPassport`: Passport valida firma, cliente, vigencia y revocación; el mismo middleware comprueba el scope requerido | | |
-| ¿Cómo se controla la expiración? | `expires_at` por token + `SANCTUM_EXPIRATION` (1440 min). Vencido → 401 | Claim `exp` dentro del token (`JWT_TTL` = 60 min), lo comprueba `firebase/php-jwt`. Vencido → 401 `token_expirado`. Renovación con `POST /api/refresh` mientras siga vigente | `Passport::tokensExpireIn(now()->addHour())`, es decir 3600 segundos. Vencido → 401 | | |
-| ¿Cómo se revoca o desactiva? | Borrando el registro: `POST /api/logout` (token actual) o `/api/logout-all` (todos). Efecto inmediato | Por sí solo no se puede. Se agregó lista de revocación: `POST /api/logout` guarda el `jti` en `jwt_revocados`. Rotar `JWT_SECRET` invalida todos | `POST /api/logout` llama a `$token->revoke()` sobre el access token actual. El siguiente uso devuelve 401 | | |
-| ¿Requiere almacenamiento de credenciales? | Sí: tabla `personal_access_tokens` (solo el hash). Es *stateful* | No guarda los tokens emitidos (validación *stateless*); sí guarda los `jti` revocados hasta su `exp` → parcialmente *stateful* | Sí: Passport guarda clientes, tokens de acceso y estado de revocación en tablas OAuth | | |
-| ¿Qué tipo de consumidor lo utiliza? | Apps móviles, SPA y clientes propios de la institución | Apps móviles/SPA y, sobre todo, varios servicios que necesitan verificar la identidad sin consultar al emisor | Aplicaciones externas, microservicios y sistemas servidor a servidor | | |
-| Ventajas | Nativo de Laravel, simple, revocación inmediata, varios tokens por usuario (uno por dispositivo), token opaco sin datos | Autocontenido (identidad y vigencia en el token), verificación sin BD de tokens, estándar (RFC 7519) e independiente del lenguaje, escala horizontalmente | Estándar OAuth 2.0 completo, delegación de permisos, scopes explícitos, revocación nativa y ciclo completo cliente-servidor | | |
-| Limitaciones | Consulta a BD en cada petición; no sirve para delegar acceso a terceros; el token es "portador" (quien lo roba lo usa) | Revocación inmediata no nativa; payload legible (firma, no cifra); token "portador" válido hasta `exp`; hay que cuidar la clave y fijar el algoritmo | Más configuración y tablas que Sanctum/JWT; requiere proteger `client_secret` y claves RSA; sin HTTPS el flujo es vulnerable | | |
-| Escenario recomendado | API propia consumida por una app móvil o SPA de la misma institución | API distribuida o microservicios que comparten la verificación del usuario sin consultar al emisor | Integración OAuth de terceros o sistemas institucionales externos que necesitan permisos limitados | | |
+| ¿Qué identidad verifica? | Una **persona** (registro de `users`) dueña del token | Una **persona** (`users`): el claim `sub` lleva su id y se carga el usuario de la BD en cada petición | Un **cliente OAuth** para comunicación servidor a servidor: el token lleva `oauth_client_id` y el cliente se busca en `oauth_clients` | La **aplicación** registrada en `api_clients`. `/api/me` muestra su ID y nombre. | _Pendiente – Jairo_ |
+| ¿Cómo se presenta la credencial? | `Authorization: Bearer <id>\|<token>` obtenido en `POST /api/login` | `Authorization: Bearer <header.payload.firma>` obtenido en `POST /api/login` | `POST /oauth/token` obtiene un Bearer con `client_id`, `client_secret` y scope; luego `Authorization: Bearer <token>` | |
+| ¿Dónde se valida? | Middleware `auth:sanctum`: busca el token por id en `personal_access_tokens` y compara el hash SHA-256 | Middleware propio `AutenticarJwt` + `JwtService`: verifica la firma HS256 con `JWT_SECRET` y los claims `exp`, `nbf`, `iss`, `jti`; **no** busca el token en la BD | Middleware `AutenticacionPassport`: Passport valida firma, cliente, vigencia y revocación; el mismo middleware comprueba el scope requerido | |
+| ¿Cómo se controla la expiración? | `expires_at` por token + `SANCTUM_EXPIRATION` (1440 min). Vencido → 401 | Claim `exp` dentro del token (`JWT_TTL` = 60 min), lo comprueba `firebase/php-jwt`. Vencido → 401 `token_expirado`. Renovación con `POST /api/refresh` mientras siga vigente | `Passport::tokensExpireIn(now()->addHour())`, es decir 3600 segundos. Vencido → 401 | |
+| ¿Cómo se revoca o desactiva? | Borrando el registro: `POST /api/logout` (token actual) o `/api/logout-all` (todos). Efecto inmediato | Por sí solo no se puede. Se agregó lista de revocación: `POST /api/logout` guarda el `jti` en `jwt_revocados`. Rotar `JWT_SECRET` invalida todos | `POST /api/logout` llama a `$token->revoke()` sobre el access token actual. El siguiente uso devuelve 401 | |
+| ¿Requiere almacenamiento de credenciales? | Sí: tabla `personal_access_tokens` (solo el hash). Es *stateful* | No guarda los tokens emitidos (validación *stateless*); sí guarda los `jti` revocados hasta su `exp` → parcialmente *stateful* | Sí: Passport guarda clientes, tokens de acceso y estado de revocación en tablas OAuth | |
+| ¿Qué tipo de consumidor lo utiliza? | Apps móviles, SPA y clientes propios de la institución | Apps móviles/SPA y, sobre todo, varios servicios que necesitan verificar la identidad sin consultar al emisor | Aplicaciones externas, microservicios y sistemas servidor a servidor | |
+| Ventajas | Nativo de Laravel, simple, revocación inmediata, varios tokens por usuario (uno por dispositivo), token opaco sin datos | Autocontenido (identidad y vigencia en el token), verificación sin BD de tokens, estándar (RFC 7519) e independiente del lenguaje, escala horizontalmente | Estándar OAuth 2.0 completo, delegación de permisos, scopes explícitos, revocación nativa y ciclo completo cliente-servidor | |
+| Limitaciones | Consulta a BD en cada petición; no sirve para delegar acceso a terceros; el token es "portador" (quien lo roba lo usa) | Revocación inmediata no nativa; payload legible (firma, no cifra); token "portador" válido hasta `exp`; hay que cuidar la clave y fijar el algoritmo | Más configuración y tablas que Sanctum/JWT; requiere proteger `client_secret` y claves RSA; sin HTTPS el flujo es vulnerable | |
+| Escenario recomendado | API propia consumida por una app móvil o SPA de la misma institución | API distribuida o microservicios que comparten la verificación del usuario sin consultar al emisor | Integración OAuth de terceros o sistemas institucionales externos que necesitan permisos limitados | |
 
 ## 2. Evidencias
 
@@ -25,7 +25,7 @@
 | Sanctum | Capturas de la colección de Postman: [`Evidencias/01-Sanctum/`](Evidencias/01-Sanctum/) (resumen, autenticación, recursos, credenciales inválidas, revocación) · pruebas automatizadas: [`01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt) · curl: [`01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) · **por HTTPS**: [`Evidencias/01-Sanctum-https/`](Evidencias/01-Sanctum-https/) |
 | JWT | Capturas de la colección de Postman: [`Evidencias/02-JWT/`](Evidencias/02-JWT/) (resumen, autenticación, recursos, credenciales inválidas, expiración, renovación y revocación) · pruebas automatizadas: [`02-JWT-tests.txt`](Evidencias/02-JWT-tests.txt) · curl: [`02-JWT-curl.txt`](Evidencias/02-JWT-curl.txt) · **por HTTPS**: [`Evidencias/02-JWT-https/`](Evidencias/02-JWT-https/) |
 | Passport | Capturas de Newman: [`Evidencias/03-Passport/`](Evidencias/03-Passport/) · 20 solicitudes y 23 aserciones reales · reporte [`reporte-newman.html`](Evidencias/03-Passport/reporte-newman.html) |
-| API Key | _Pendiente_ |
+| API Key | [Capturas y reporte de la colección por HTTPS](Evidencias/04-API-Key/) · [Pruebas automatizadas](Evidencias/04-API-Key-tests.txt) · [Desactivación de la misma clave](Evidencias/04-API-Key-desactivacion.txt) |
 | Basic Auth | _Pendiente_ |
 
 > Ejecución por HTTPS (Sanctum y JWT): [`Evidencias/HTTPS-curl.txt`](Evidencias/HTTPS-curl.txt); cómo reproducirla en [`../herramientas/README.md`](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https).
@@ -47,6 +47,10 @@ cierta *ability* del token (`$user->createToken('app', ['estudiantes:write'])` y
 `$request->user()->tokenCan('estudiantes:write')`), respondiendo **403** si el usuario está
 autenticado pero no tiene el permiso. El Proyecto 3 (scopes de OAuth) muestra esta separación de
 forma explícita.
+
+### 2. ¿Por qué una API Key no necesariamente permite identificar a la persona que utiliza una aplicación? — *Franklin*
+
+En el Proyecto 4 se emite una clave para cada registro de `api_clients`. El Sistema de Biblioteca puede usar su clave para consultar `/api/materias` aunque la consulta represente el trabajo de distintas personas. El middleware reconoce al consumidor registrado y `/api/me` devuelve únicamente su ID y su nombre. Para atribuir una operación a una persona, la integración tendría que transmitir además una identidad de usuario que la API pueda verificar.
 
 ### 3. ¿Qué diferencia existe entre un token personal de Sanctum y un JWT? — *Diana*
 
@@ -144,6 +148,14 @@ correctamente autenticación y autorización.
 - En la app el token se guarda en almacenamiento seguro (Keychain / Android Keystore), nunca la
   contraseña. API Key no sirve porque identifica a la aplicación, no a la persona, y Basic obligaría
   a guardar y enviar la contraseña en cada petición.
+
+### 9. ¿Cuál mecanismo seleccionaría para integrar dos sistemas institucionales? — *Franklin*
+
+Si dos sistemas de confianza intercambian datos con permisos sencillos, elegiría **API Key** con alta separada, HTTPS y rotación administrada. En el Proyecto 4, Biblioteca y Registro pueden consultar `/api/materias` con claves distintas. El servicio identifica qué aplicación hace la petición y permite desactivar una clave de forma independiente. Si la integración requiere permisos diferenciados para cada operación y credenciales de corta duración, elegiría OAuth 2.0 con Client Credentials y scopes explícitos.
+
+### 12. ¿Qué relación existe entre autenticación, autorización y limitación de solicitudes? — *Franklin*
+
+La autenticación identifica al consumidor. En el Proyecto 4, el middleware acepta la clave asociada a un cliente activo. La autorización determina las operaciones que esa identidad puede realizar. Las aplicaciones activas de este proyecto tienen acceso a las mismas rutas académicas. La limitación controla la frecuencia incluso cuando una operación está permitida. Después de identificar al cliente, Laravel aplica 60 solicitudes por minuto por ID. La prueba automatizada verifica que Biblioteca recibe `429` al consumir su cuota y que Registro puede seguir consultando materias.
 
 _Las demás preguntas están pendientes (ver asignación en `partes.md`)._
 
