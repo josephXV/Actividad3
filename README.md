@@ -11,8 +11,8 @@ una por cada mecanismo de autenticación. Cada carpeta es un proyecto Laravel **
 | [`Proyecto-01-Sanctum`](Proyecto-01-Sanctum/) | `api-academica-sanctum` | Token personal (Laravel Sanctum) | ✅ Implementado |
 | [`Proyecto-02-JWT`](Proyecto-02-JWT/) | `api-academica-jwt` | JSON Web Token (`firebase/php-jwt`) | ✅ Implementado |
 | [`Proyecto-03-Passport`](Proyecto-03-Passport/) | `api-academica-passport` | OAuth 2.0 (Laravel Passport) | ✅ Implementado |
-| [`Proyecto-04-API-Key`](Proyecto-04-API-Key/) | `api-academica-apikey` | API Key + middleware propio | 🕒 Base lista – pendiente |
-| [`Proyecto-05-Basic-Auth`](Proyecto-05-Basic-Auth/) | `api-academica-basic` | HTTP Basic Authentication | 🕒 Base lista – pendiente |
+| [`Proyecto-04-API-Key`](Proyecto-04-API-Key/) | `api-academica-apikey` | API Key + middleware propio | ✅ Implementado |
+| [`Proyecto-05-Basic-Auth`](Proyecto-05-Basic-Auth/) | `api-academica-basic` | HTTP Basic Authentication (solo HTTPS) | ✅ Implementado |
 
 El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 
@@ -22,9 +22,9 @@ El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 .
 ├── Proyecto-01-Sanctum/       # proyecto Laravel 13 completo
 ├── Proyecto-02-JWT/           # proyecto Laravel 13 completo (JWT)
-├── Proyecto-03-Passport/      # base común lista para agregar Passport
-├── Proyecto-04-API-Key/       # base común lista para agregar API Key
-├── Proyecto-05-Basic-Auth/    # base común lista para agregar HTTP Basic
+├── Proyecto-03-Passport/      # proyecto Laravel 13 completo (OAuth 2.0)
+├── Proyecto-04-API-Key/       # proyecto Laravel 13 completo (API Key)
+├── Proyecto-05-Basic-Auth/    # proyecto Laravel 13 completo (HTTP Basic)
 ├── Postman/                   # una colección por proyecto + entorno de ejemplo
 ├── herramientas/              # genera capturas de evidencia con Newman
 ├── Comparacion/
@@ -47,9 +47,16 @@ Todo lo académico es idéntico en los cinco proyectos; lo único que cambia es 
 | Validación de `POST /estudiantes` (422) | `app/Http/Requests/StoreEstudianteRequest.php` |
 | Respuestas JSON uniformes para 401 y 404 | `bootstrap/app.php` |
 
-En los proyectos 2 a 5 las rutas académicas están envueltas temporalmente en
-`App\Http\Middleware\AutenticacionPendiente`, que **niega todo con 401** hasta que se
-implemente el mecanismo real (denegar por defecto: la base nunca expone datos sin protección).
+La base se publicó con un middleware temporal que **negaba todo con 401** (denegar por defecto)
+mientras cada integrante implementaba su mecanismo. Ya fue reemplazado en los cinco proyectos:
+
+| Proyecto | Middleware de autenticación |
+|---|---|
+| 1 – Sanctum | `auth:sanctum` |
+| 2 – JWT | `App\Http\Middleware\AutenticarJwt` |
+| 3 – Passport | `App\Http\Middleware\AutenticacionPassport` |
+| 4 – API Key | `App\Http\Middleware\ValidarApiKey` |
+| 5 – Basic Auth | `App\Http\Middleware\AutenticacionBasica` |
 
 ### Rutas comunes (prefijo `/api`)
 

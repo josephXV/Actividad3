@@ -7,16 +7,16 @@
 
 | Criterio | Sanctum | JWT | Passport | API Key | Basic Auth |
 |---|---|---|---|---|---|
-| ¿Qué identidad verifica? | Una **persona** (registro de `users`) dueña del token | Una **persona** (`users`): el claim `sub` lleva su id y se carga el usuario de la BD en cada petición | Un **cliente OAuth** para comunicación servidor a servidor: el token lleva `oauth_client_id` y el cliente se busca en `oauth_clients` | La **aplicación** registrada en `api_clients`. `/api/me` muestra su ID y nombre. | _Pendiente – Jairo_ |
-| ¿Cómo se presenta la credencial? | `Authorization: Bearer <id>\|<token>` obtenido en `POST /api/login` | `Authorization: Bearer <header.payload.firma>` obtenido en `POST /api/login` | `POST /oauth/token` obtiene un Bearer con `client_id`, `client_secret` y scope; luego `Authorization: Bearer <token>` | |
-| ¿Dónde se valida? | Middleware `auth:sanctum`: busca el token por id en `personal_access_tokens` y compara el hash SHA-256 | Middleware propio `AutenticarJwt` + `JwtService`: verifica la firma HS256 con `JWT_SECRET` y los claims `exp`, `nbf`, `iss`, `jti`; **no** busca el token en la BD | Middleware `AutenticacionPassport`: Passport valida firma, cliente, vigencia y revocación; el mismo middleware comprueba el scope requerido | |
-| ¿Cómo se controla la expiración? | `expires_at` por token + `SANCTUM_EXPIRATION` (1440 min). Vencido → 401 | Claim `exp` dentro del token (`JWT_TTL` = 60 min), lo comprueba `firebase/php-jwt`. Vencido → 401 `token_expirado`. Renovación con `POST /api/refresh` mientras siga vigente | `Passport::tokensExpireIn(now()->addHour())`, es decir 3600 segundos. Vencido → 401 | |
-| ¿Cómo se revoca o desactiva? | Borrando el registro: `POST /api/logout` (token actual) o `/api/logout-all` (todos). Efecto inmediato | Por sí solo no se puede. Se agregó lista de revocación: `POST /api/logout` guarda el `jti` en `jwt_revocados`. Rotar `JWT_SECRET` invalida todos | `POST /api/logout` llama a `$token->revoke()` sobre el access token actual. El siguiente uso devuelve 401 | |
-| ¿Requiere almacenamiento de credenciales? | Sí: tabla `personal_access_tokens` (solo el hash). Es *stateful* | No guarda los tokens emitidos (validación *stateless*); sí guarda los `jti` revocados hasta su `exp` → parcialmente *stateful* | Sí: Passport guarda clientes, tokens de acceso y estado de revocación en tablas OAuth | |
-| ¿Qué tipo de consumidor lo utiliza? | Apps móviles, SPA y clientes propios de la institución | Apps móviles/SPA y, sobre todo, varios servicios que necesitan verificar la identidad sin consultar al emisor | Aplicaciones externas, microservicios y sistemas servidor a servidor | |
-| Ventajas | Nativo de Laravel, simple, revocación inmediata, varios tokens por usuario (uno por dispositivo), token opaco sin datos | Autocontenido (identidad y vigencia en el token), verificación sin BD de tokens, estándar (RFC 7519) e independiente del lenguaje, escala horizontalmente | Estándar OAuth 2.0 completo, delegación de permisos, scopes explícitos, revocación nativa y ciclo completo cliente-servidor | |
-| Limitaciones | Consulta a BD en cada petición; no sirve para delegar acceso a terceros; el token es "portador" (quien lo roba lo usa) | Revocación inmediata no nativa; payload legible (firma, no cifra); token "portador" válido hasta `exp`; hay que cuidar la clave y fijar el algoritmo | Más configuración y tablas que Sanctum/JWT; requiere proteger `client_secret` y claves RSA; sin HTTPS el flujo es vulnerable | |
-| Escenario recomendado | API propia consumida por una app móvil o SPA de la misma institución | API distribuida o microservicios que comparten la verificación del usuario sin consultar al emisor | Integración OAuth de terceros o sistemas institucionales externos que necesitan permisos limitados | |
+| ¿Qué identidad verifica? | Una **persona** (registro de `users`) dueña del token | Una **persona** (`users`): el claim `sub` lleva su id y se carga el usuario de la BD en cada petición | Un **cliente OAuth** para comunicación servidor a servidor: el token lleva `oauth_client_id` y el cliente se busca en `oauth_clients` | La **aplicación** registrada en `api_clients`. `/api/me` muestra su ID y nombre. | Una **persona** (`users`): el correo y la contraseña de un usuario registrado, en cada solicitud |
+| ¿Cómo se presenta la credencial? | `Authorization: Bearer <id>\|<token>` obtenido en `POST /api/login` | `Authorization: Bearer <header.payload.firma>` obtenido en `POST /api/login` | `POST /oauth/token` obtiene un Bearer con `client_id`, `client_secret` y scope; luego `Authorization: Bearer <token>` | Encabezado `X-API-Key` en cada petición protegida por HTTPS. | `Authorization: Basic base64(correo:contraseña)` en **todas** las solicitudes; no hay login ni token |
+| ¿Dónde se valida? | Middleware `auth:sanctum`: busca el token por id en `personal_access_tokens` y compara el hash SHA-256 | Middleware propio `AutenticarJwt` + `JwtService`: verifica la firma HS256 con `JWT_SECRET` y los claims `exp`, `nbf`, `iss`, `jti`; **no** busca el token en la BD | Middleware `AutenticacionPassport`: Passport valida firma, cliente, vigencia y revocación; el mismo middleware comprueba el scope requerido | En `ValidarApiKey` y `ApiKeyService`, por prefijo indexado, comparación del hash y estado activo. | Middleware propio `AutenticacionBasica`: decodifica el Base64 (estricto), separa por el primer `:`, busca el usuario y compara con `Hash::check` (bcrypt) |
+| ¿Cómo se controla la expiración? | `expires_at` por token + `SANCTUM_EXPIRATION` (1440 min). Vencido → 401 | Claim `exp` dentro del token (`JWT_TTL` = 60 min), lo comprueba `firebase/php-jwt`. Vencido → 401 `token_expirado`. Renovación con `POST /api/refresh` mientras siga vigente | `Passport::tokensExpireIn(now()->addHour())`, es decir 3600 segundos. Vencido → 401 | Vigencia hasta desactivación administrativa. La rotación se hace creando un consumidor con clave nueva y desactivando la anterior. | **No expira**: la credencial vale mientras no se cambie la contraseña |
+| ¿Cómo se revoca o desactiva? | Borrando el registro: `POST /api/logout` (token actual) o `/api/logout-all` (todos). Efecto inmediato | Por sí solo no se puede. Se agregó lista de revocación: `POST /api/logout` guarda el `jti` en `jwt_revocados`. Rotar `JWT_SECRET` invalida todos | `POST /api/logout` llama a `$token->revoke()` sobre el access token actual. El siguiente uso devuelve 401 | `apikey:desactivar ID` cambia `activo` a falso. Las peticiones posteriores reciben `401`. | Solo cambiando la contraseña (o eliminando el usuario). No hay logout ni revocación por dispositivo |
+| ¿Requiere almacenamiento de credenciales? | Sí: tabla `personal_access_tokens` (solo el hash). Es *stateful* | No guarda los tokens emitidos (validación *stateless*); sí guarda los `jti` revocados hasta su `exp` → parcialmente *stateful* | Sí: Passport guarda clientes, tokens de acceso y estado de revocación en tablas OAuth | Sí. `api_clients` almacena hash SHA-256, prefijo y metadatos. El consumidor protege la clave completa. | Solo el hash de la contraseña en `users` (no guarda tokens ni sesiones). En cada solicitud consulta la BD y ejecuta bcrypt. El **cliente** debe guardar la contraseña real |
+| ¿Qué tipo de consumidor lo utiliza? | Apps móviles, SPA y clientes propios de la institución | Apps móviles/SPA y, sobre todo, varios servicios que necesitan verificar la identidad sin consultar al emisor | Aplicaciones externas, microservicios y sistemas servidor a servidor | Aplicaciones integradoras servidor a servidor, como Biblioteca y Registro. | Scripts, herramientas internas, pruebas, integraciones simples o heredadas, siempre por HTTPS |
+| Ventajas | Nativo de Laravel, simple, revocación inmediata, varios tokens por usuario (uno por dispositivo), token opaco sin datos | Autocontenido (identidad y vigencia en el token), verificación sin BD de tokens, estándar (RFC 7519) e independiente del lenguaje, escala horizontalmente | Estándar OAuth 2.0 completo, delegación de permisos, scopes explícitos, revocación nativa y ciclo completo cliente-servidor | Alta sencilla por CLI, identificación y trazabilidad por aplicación, desactivación inmediata y cuota por consumidor. | Estándar universal (RFC 7617), lo soporta cualquier cliente HTTP sin código extra, sin estado en el servidor, sin infraestructura de tokens, muy fácil de probar |
+| Limitaciones | Consulta a BD en cada petición; no sirve para delegar acceso a terceros; el token es "portador" (quien lo roba lo usa) | Revocación inmediata no nativa; payload legible (firma, no cifra); token "portador" válido hasta `exp`; hay que cuidar la clave y fijar el algoritmo | Más configuración y tablas que Sanctum/JWT; requiere proteger `client_secret` y claves RSA; sin HTTPS el flujo es vulnerable | La clave es una credencial de portador, requiere HTTPS y dura hasta que se desactive. El proyecto concede el mismo acceso académico a las aplicaciones activas. | Base64 no es cifrado (exige HTTPS); la contraseña viaja en cada solicitud; sin expiración ni revocación granular; sin scopes; bcrypt en cada solicitud; expuesto a fuerza bruta (se mitigó con límite 429 por IP) |
+| Escenario recomendado | API propia consumida por una app móvil o SPA de la misma institución | API distribuida o microservicios que comparten la verificación del usuario sin consultar al emisor | Integración OAuth de terceros o sistemas institucionales externos que necesitan permisos limitados | Integración controlada de pocos servicios de confianza con alta y rotación administradas. | Herramientas internas o integraciones de bajo riesgo por HTTPS, o como paso de prueba; no para apps públicas |
 
 ## 2. Evidencias
 
@@ -26,7 +26,7 @@
 | JWT | Capturas de la colección de Postman: [`Evidencias/02-JWT/`](Evidencias/02-JWT/) (resumen, autenticación, recursos, credenciales inválidas, expiración, renovación y revocación) · pruebas automatizadas: [`02-JWT-tests.txt`](Evidencias/02-JWT-tests.txt) · curl: [`02-JWT-curl.txt`](Evidencias/02-JWT-curl.txt) · **por HTTPS**: [`Evidencias/02-JWT-https/`](Evidencias/02-JWT-https/) |
 | Passport | Capturas de Newman: [`Evidencias/03-Passport/`](Evidencias/03-Passport/) · 20 solicitudes y 23 aserciones reales · reporte [`reporte-newman.html`](Evidencias/03-Passport/reporte-newman.html) |
 | API Key | [Capturas y reporte de la colección por HTTPS](Evidencias/04-API-Key/) · [Pruebas automatizadas](Evidencias/04-API-Key-tests.txt) · [Desactivación de la misma clave](Evidencias/04-API-Key-desactivacion.txt) |
-| Basic Auth | _Pendiente_ |
+| Basic Auth | Capturas de la colección de Postman, **solo por HTTPS** con certificado verificado: [`Evidencias/05-Basic-Auth-https/`](Evidencias/05-Basic-Auth-https/) (resumen, autenticación, recursos, credenciales ausentes o inválidas, credenciales mal formadas) · pruebas automatizadas: [`05-Basic-Auth-tests.txt`](Evidencias/05-Basic-Auth-tests.txt) · curl (HTTP rechazado con 403 sin enviar credenciales, HTTPS verificado, hash en la BD): [`05-Basic-Auth-curl.txt`](Evidencias/05-Basic-Auth-curl.txt) |
 
 > Ejecución por HTTPS (Sanctum y JWT): [`Evidencias/HTTPS-curl.txt`](Evidencias/HTTPS-curl.txt); cómo reproducirla en [`../herramientas/README.md`](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https).
 >
@@ -135,6 +135,35 @@ token con solo `estudiantes:read` está autenticado, pero recibe **403** al inte
 materias. Sin token, token inválido, expirado o revocado, la respuesta es **401**. Esto separa
 correctamente autenticación y autorización.
 
+### 7. ¿Por qué HTTP Basic requiere HTTPS? — *Jairo*
+
+Porque HTTP Basic **no protege la contraseña**: solo la codifica en Base64, que es una
+representación reversible sin clave, no un cifrado. En el Proyecto 5, el encabezado que envía Postman
+para el usuario de prueba es `Authorization: Basic YWRtaW5AYWNhZGVtaWNhLnRlc3Q6...`, y basta
+`echo '<valor>' | base64 -d` para obtener `admin@academica.test:<contraseña>` en texto plano
+(evidencia `05-Basic-Auth-curl.txt`, paso 0).
+
+Además, a diferencia de Sanctum o JWT, lo que viaja **no es un token de vida limitada sino la
+contraseña real**, y viaja **en cada solicitud**. Quien intercepte una sola solicitud por HTTP
+(Wi-Fi público, proxy, red compartida) obtiene una credencial que no expira y que probablemente sirve
+en otros sistemas si el usuario reutiliza la contraseña.
+
+HTTPS (TLS) cifra el canal completo, incluidos los encabezados, y autentica al servidor con su
+certificado, así que el encabezado `Authorization` no se puede leer ni alterar en tránsito. Por eso el
+Proyecto 5:
+
+- rechaza con **403** `https_requerido` cualquier solicitud que no llegue por HTTPS cuando
+  `BASIC_AUTH_REQUIRE_HTTPS=true` (valor por defecto), **antes** de leer las
+  credenciales (`test_https_es_obligatorio_por_defecto`). No se redirige a HTTPS porque
+  la redirección llega tarde: la contraseña ya viajó en claro en la primera solicitud;
+- fuerza `https` en las URL generadas en producción (`URL::forceScheme('https')`);
+- nunca registra el encabezado `Authorization` en los logs;
+- toda su evidencia se generó por HTTPS verificando el certificado (`--cacert` /
+  `NODE_EXTRA_CA_CERTS`), sin desactivar la validación TLS.
+
+HTTPS protege el transporte, pero no resuelve las demás limitaciones (sin expiración, sin
+revocación, fuerza bruta), por eso se agregó también el límite de intentos fallidos.
+
 ### 8. ¿Qué mecanismo seleccionaría para una aplicación móvil que consume una API propia? — *Joseph*
 
 **Laravel Sanctum (tokens personales).** Motivos, comprobados en el Proyecto 1:
@@ -153,17 +182,92 @@ correctamente autenticación y autorización.
 
 Si dos sistemas de confianza intercambian datos con permisos sencillos, elegiría **API Key** con alta separada, HTTPS y rotación administrada. En el Proyecto 4, Biblioteca y Registro pueden consultar `/api/materias` con claves distintas. El servicio identifica qué aplicación hace la petición y permite desactivar una clave de forma independiente. Si la integración requiere permisos diferenciados para cada operación y credenciales de corta duración, elegiría OAuth 2.0 con Client Credentials y scopes explícitos.
 
+### 10. ¿Es recomendable habilitar los cinco mecanismos para todas las rutas de una misma API? — *Jairo*
+
+**No.** Aceptar los cinco mecanismos en todas las rutas suma las debilidades de todos sin sumar
+seguridad, porque un atacante solo necesita pasar por **el más débil**.
+
+Riesgos:
+
+- **Superficie de ataque mayor:** si `/estudiantes` acepta Basic, el límite de seguridad de esa ruta es
+  el de Basic (contraseña en cada solicitud, sin expiración), aunque también acepte OAuth con scopes.
+- **Se anulan los controles de autorización:** en el Proyecto 3 un cliente con solo
+  `estudiantes:read` recibe 403 en `POST /estudiantes`. Si esa ruta aceptara también una API Key
+  (Proyecto 4) o Basic (Proyecto 5), que no tienen scopes, el límite de mínimo privilegio se
+  saltaría con otra credencial.
+- **Identidades mezcladas:** API Key y Client Credentials identifican **aplicaciones**; Sanctum, JWT
+  y Basic identifican **personas**. `/me` y la auditoría tendrían que distinguir "quién" es en cada
+  caso, y es fácil tratar un token de aplicación como si fuera un usuario.
+- **Revocación inconsistente:** revocar el token Sanctum de un usuario no sirve si ese mismo usuario
+  puede seguir entrando por Basic o con un JWT aún vigente.
+- **Configuración y errores:** varios guards y middleware en la misma ruta aumentan la probabilidad
+  de un orden incorrecto o de una ruta que queda sin proteger; las respuestas 401
+  (`WWW-Authenticate: Basic` vs. `Bearer`) se vuelven ambiguas.
+- **Más mantenimiento:** más secretos que rotar (`JWT_SECRET`, claves OAuth, API Keys), más pruebas y
+  más documentación.
+
+Criterios de diseño:
+
+1. **Un mecanismo por tipo de consumidor y por grupo de rutas**, según quién consume:
+   app propia → Sanctum; terceros con permisos delegados → OAuth 2.0; integración entre sistemas →
+   Client Credentials o API Key; script interno → Basic sobre HTTPS, idealmente solo en una red interna.
+2. **Separar por prefijo o subdominio** (`/api/app/...`, `/api/integraciones/...`) con su propio
+   middleware, en vez de apilar guards en la misma ruta.
+3. **Autorización explícita** (scopes, abilities, políticas) en cada ruta que modifica datos, y que todo
+   mecanismo aceptado en esa ruta pueda expresarla.
+4. **Igual nivel mínimo de seguridad** en todas las alternativas de una ruta (HTTPS, expiración,
+   límite de intentos); si un mecanismo no lo cumple, no se habilita ahí.
+5. **Desactivar lo que no se usa** y documentar qué mecanismo corresponde a cada ruta.
+
+Por eso el taller los implementa como cinco proyectos **separados**.
+
+### 11. ¿Qué controles adicionales implementaría para proteger una API expuesta públicamente? — *Jairo*
+
+La autenticación es solo la primera capa. Controles adicionales, varios ya presentes en los proyectos:
+
+| Control | Para qué | En los proyectos |
+|---|---|---|
+| **HTTPS obligatorio + HSTS** | Cifrar credenciales y datos en tránsito | Proxy TLS en `herramientas/`, 403 por HTTP en el Proyecto 5 |
+| **Rate limiting** por IP, usuario o cliente | Frenar fuerza bruta, abuso y DoS de aplicación | `throttle:10,1` en login (1 y 2), 429 por fallos en Basic (5), por consumidor en API Key (4) |
+| **Autorización granular** (scopes, abilities, políticas, mínimo privilegio) | Que autenticado no signifique "puede todo" | Scopes de Passport (3); abilities posibles en Sanctum |
+| **Validación estricta de entrada** | Evitar datos inválidos e inyecciones | `StoreEstudianteRequest` (422) |
+| **Credenciales cortas y revocables** | Limitar el daño de una filtración | Expiración en Sanctum/JWT/Passport, revocación por `jti`, desactivar API Keys |
+| **Secretos fuera del código** y rotación | Evitar fugas en Git | `.env` / `.env.example` vacío, `.gitignore` |
+| **Respuestas sin información sensible** | No filtrar hashes, trazas ni existencia de usuarios | `#[Hidden]`, mismo mensaje para correo inexistente o contraseña incorrecta, `APP_DEBUG=false` en producción |
+| **Registro y monitoreo** sin secretos | Detectar ataques y auditar | Fallos de Basic registrados con IP y ruta, sin `Authorization` |
+| **CORS restrictivo** | Que solo orígenes autorizados usen la API desde el navegador | `config/cors.php` con orígenes concretos en producción |
+| **Encabezados de seguridad** | Mitigar ataques del navegador | `X-Content-Type-Options`, `Content-Security-Policy`, `Strict-Transport-Security` |
+| **Límites de tamaño y paginación** | Evitar respuestas o cuerpos enormes | Paginar `/estudiantes` y `/matriculas` en lugar de devolver todo |
+| **WAF / API gateway** | Filtrar tráfico malicioso antes de Laravel | Cloudflare, AWS WAF, Kong, Nginx |
+| **Dependencias actualizadas** | Corregir vulnerabilidades conocidas | `composer audit`, actualizaciones de Laravel y paquetes |
+| **Pruebas automatizadas de seguridad** | Que una regresión no abra una ruta | Pruebas de 401/403 en cada proyecto |
+
 ### 12. ¿Qué relación existe entre autenticación, autorización y limitación de solicitudes? — *Franklin*
 
 La autenticación identifica al consumidor. En el Proyecto 4, el middleware acepta la clave asociada a un cliente activo. La autorización determina las operaciones que esa identidad puede realizar. Las aplicaciones activas de este proyecto tienen acceso a las mismas rutas académicas. La limitación controla la frecuencia incluso cuando una operación está permitida. Después de identificar al cliente, Laravel aplica 60 solicitudes por minuto por ID. La prueba automatizada verifica que Biblioteca recibe `429` al consumir su cuota y que Registro puede seguir consultando materias.
 
-_Las demás preguntas están pendientes (ver asignación en `partes.md`)._
 
 ## 4. Conclusión general
 
-Passport es el mecanismo más adecuado cuando una institución debe delegar acceso limitado a
-otra aplicación sin compartir contraseñas de usuarios. Un sistema externo puede autenticarse con
-su propio cliente y solicitar solo los scopes necesarios; el servidor valida el token y revoca
-accesos antes de que expire. Sanctum resulta más simple para una app propia de la institución,
-mientras que JWT sirve cuando se busca verificar afirmaciones firmadas sin consultar una tabla de
-tokens. API Key y Basic Auth completarán los mecanismos restantes bajo sus propias limitaciones.
+Ningún mecanismo es "el mejor" en general: cada uno responde a un tipo de consumidor distinto. Los
+cinco proyectos mostraron que la decisión depende de **quién** se autentica (una persona o una
+aplicación), de **si hay terceros** a los que delegar acceso, de **cómo se revoca** la credencial y
+de **cuánto estado** se quiere guardar en el servidor.
+
+- **Sanctum** es la opción más simple y segura para una API propia consumida por una app móvil o SPA
+  de la misma institución: tokens opacos, guardados con hash, con expiración y revocación inmediata.
+- **JWT** conviene cuando varios servicios deben verificar la identidad sin consultar al emisor, a
+  cambio de que la revocación inmediata requiera estado adicional (lista de revocación).
+- **OAuth 2.0 con Passport** es el estándar cuando un sistema externo necesita acceso **delegado y
+  limitado** (scopes), como el Sistema de Biblioteca; es el más completo y también el más complejo.
+- **API Key** identifica aplicaciones, no personas; sirve para integraciones simples entre sistemas,
+  con claves guardadas con hash, desactivables y con límite por consumidor.
+- **HTTP Basic** es el más sencillo de implementar y consumir, pero envía la contraseña real en cada
+  solicitud, no expira ni se revoca por dispositivo y depende por completo de HTTPS; queda para
+  herramientas internas o pruebas.
+
+En todos los casos se repitieron las mismas reglas: HTTPS siempre, secretos solo en variables de
+entorno, credenciales guardadas con hash, respuestas que no filtran información, límite de intentos y
+pruebas automatizadas de los casos de error. Una API pública debe elegir **un mecanismo adecuado por
+tipo de consumidor**, combinarlo con autorización explícita y no habilitar varios mecanismos sobre las
+mismas rutas.
