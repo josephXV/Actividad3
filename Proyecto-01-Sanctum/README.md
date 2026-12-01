@@ -120,7 +120,7 @@ Accept: application/json
 
 ## 7. Pruebas
 
-### Automatizadas (`tests/Feature/SanctumAuthTest.php`)
+### Automatizadas (`tests/Feature/SanctumAuthTest.php` y `tests/Unit/ModelosTest.php`)
 
 ```bash
 php artisan test
@@ -137,6 +137,10 @@ php artisan test
 | Dos tokens, revocar solo el actual | `test_dos_tokens_revocar_solo_el_actual` | A → 401, B → 200 |
 | Token expirado (extra) | `test_token_expirado_es_rechazado` | 401 |
 | Validación 422 / 404 / 201 (extra) | `test_login_sin_datos_devuelve_422`, `test_estudiante_inexistente_devuelve_404`, `test_registrar_estudiante_valida_y_crea` | 422 / 404 / 201 |
+
+Pruebas unitarias (`tests/Unit/ModelosTest.php`, sin base de datos): `User` usa `HasApiTokens`,
+oculta `password` y `remember_token`, guarda la contraseña con hash, y las relaciones académicas
+están declaradas (`hasMany` / `belongsTo`). En total: **16 pruebas, 53 aserciones**.
 
 Salida de la ejecución: [`../Comparacion/Evidencias/01-Sanctum-tests.txt`](../Comparacion/Evidencias/01-Sanctum-tests.txt).
 
