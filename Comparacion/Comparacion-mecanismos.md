@@ -22,12 +22,14 @@
 
 | Proyecto | Evidencias |
 |---|---|
-| Sanctum | Capturas de la colección de Postman: [`Evidencias/01-Sanctum/`](Evidencias/01-Sanctum/) (resumen, autenticación, recursos, credenciales inválidas, revocación) · pruebas automatizadas: [`01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt) · curl: [`01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) |
-| JWT | Capturas de la colección de Postman: [`Evidencias/02-JWT/`](Evidencias/02-JWT/) (resumen, autenticación, recursos, credenciales inválidas, expiración, renovación y revocación) · pruebas automatizadas: [`02-JWT-tests.txt`](Evidencias/02-JWT-tests.txt) · curl: [`02-JWT-curl.txt`](Evidencias/02-JWT-curl.txt) |
+| Sanctum | Capturas de la colección de Postman: [`Evidencias/01-Sanctum/`](Evidencias/01-Sanctum/) (resumen, autenticación, recursos, credenciales inválidas, revocación) · pruebas automatizadas: [`01-Sanctum-tests.txt`](Evidencias/01-Sanctum-tests.txt) · curl: [`01-Sanctum-curl.txt`](Evidencias/01-Sanctum-curl.txt) · **por HTTPS**: [`Evidencias/01-Sanctum-https/`](Evidencias/01-Sanctum-https/) |
+| JWT | Capturas de la colección de Postman: [`Evidencias/02-JWT/`](Evidencias/02-JWT/) (resumen, autenticación, recursos, credenciales inválidas, expiración, renovación y revocación) · pruebas automatizadas: [`02-JWT-tests.txt`](Evidencias/02-JWT-tests.txt) · curl: [`02-JWT-curl.txt`](Evidencias/02-JWT-curl.txt) · **por HTTPS**: [`Evidencias/02-JWT-https/`](Evidencias/02-JWT-https/) |
 | Passport | Capturas de Newman: [`Evidencias/03-Passport/`](Evidencias/03-Passport/) · 20 solicitudes y 23 aserciones reales · reporte [`reporte-newman.html`](Evidencias/03-Passport/reporte-newman.html) |
 | API Key | _Pendiente_ |
 | Basic Auth | _Pendiente_ |
 
+> Ejecución por HTTPS (Sanctum y JWT): [`Evidencias/HTTPS-curl.txt`](Evidencias/HTTPS-curl.txt); cómo reproducirla en [`../herramientas/README.md`](../herramientas/README.md#ejecutar-y-generar-evidencias-por-https).
+>
 > Las capturas se generan con `bash herramientas/evidencias.sh` (ver [`../herramientas/README.md`](../herramientas/README.md)).
 
 ## 3. Preguntas de análisis

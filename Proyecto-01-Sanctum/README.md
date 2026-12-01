@@ -120,7 +120,7 @@ Accept: application/json
 
 ## 7. Pruebas
 
-### Automatizadas (`tests/Feature/SanctumAuthTest.php`)
+### Automatizadas (`tests/Feature/SanctumAuthTest.php` y `tests/Unit/ModelosTest.php`)
 
 ```bash
 php artisan test
@@ -138,6 +138,10 @@ php artisan test
 | Token expirado (extra) | `test_token_expirado_es_rechazado` | 401 |
 | Validación 422 / 404 / 201 (extra) | `test_login_sin_datos_devuelve_422`, `test_estudiante_inexistente_devuelve_404`, `test_registrar_estudiante_valida_y_crea` | 422 / 404 / 201 |
 
+Pruebas unitarias (`tests/Unit/ModelosTest.php`, sin base de datos): `User` usa `HasApiTokens`,
+oculta `password` y `remember_token`, guarda la contraseña con hash, y las relaciones académicas
+están declaradas (`hasMany` / `belongsTo`). En total: **16 pruebas, 53 aserciones**.
+
 Salida de la ejecución: [`../Comparacion/Evidencias/01-Sanctum-tests.txt`](../Comparacion/Evidencias/01-Sanctum-tests.txt).
 
 ### Postman
@@ -146,6 +150,24 @@ Colección: [`../Postman/Sanctum.postman_collection.json`](../Postman/Sanctum.po
 (usar con `../Postman/Taller.postman_environment.example.json`). El login guarda el token en la
 variable `token` automáticamente; la carpeta "4. Revocación" genera dos tokens y demuestra que
 revocar uno no afecta al otro.
+
+### Ejecutar por HTTPS
+
+El token personal viaja en el encabezado `Authorization`; quien lo intercepte puede usarlo hasta que
+expire o se revoque, por eso se debe servir **solo por HTTPS**. Para probarlo localmente:
+
+```bash
+bash herramientas/https-cert.sh                  # una vez: certificado autofirmado en herramientas/.certs/ (ignorado por Git)
+cd Proyecto-01-Sanctum && php artisan serve --port=8001
+node herramientas/https-proxy.js 8443 8001       # otra terminal, desde la raíz del repositorio
+curl -k https://localhost:8443/api/me            # -k: certificado autofirmado de desarrollo
+```
+
+En Postman: `base_url = https://localhost:8443/api` y desactivar *SSL certificate verification*
+(solo en desarrollo). Otras opciones: Herd/Valet/Laragon en modo seguro, o un proxy con certificado real
+en producción. Detalles en [`../herramientas/README.md`](../herramientas/README.md). Evidencias:
+[`../Comparacion/Evidencias/01-Sanctum-https/`](../Comparacion/Evidencias/01-Sanctum-https/) y
+[`../Comparacion/Evidencias/HTTPS-curl.txt`](../Comparacion/Evidencias/HTTPS-curl.txt).
 
 ## 8. Decisiones técnicas
 
