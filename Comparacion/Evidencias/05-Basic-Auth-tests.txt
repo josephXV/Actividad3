@@ -1,0 +1,35 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: Proyecto-05-Basic-Auth/phpunit.xml
+
+Time: 00:00.422, Memory: 20.00 MB
+
+Basic Auth (Tests\Feature\BasicAuth)
+ ✔ Estudiantes con credenciales validas
+ ✔ Me con credenciales validas devuelve el usuario
+ ✔ Recursos academicos con credenciales validas
+ ✔ Esquema basic no distingue mayusculas
+ ✔ Contrasena con dos puntos se separa por el primero
+ ✔ No crea sesion ni cookie
+ ✔ Contrasena incorrecta devuelve 401 con desafio
+ ✔ Usuario inexistente devuelve el mismo 401
+ ✔ Sin encabezado authorization devuelve 401 en todas las rutas
+ ✔ Sin credenciales no se registra un estudiante
+ ✔ Esquema distinto de basic devuelve 401
+ ✔ Base64 invalido devuelve 400
+ ✔ Credenciales sin dos puntos devuelven 400
+ ✔ Correo vacio devuelve 400
+ ✔ Esquema sin credenciales devuelve 401
+ ✔ La contrasena se guarda con hash y no se devuelve
+ ✔ Los fallos se registran sin credenciales
+ ✔ Https obligatorio rechaza http y acepta https
+ ✔ Demasiados intentos fallidos devuelven 429
+ ✔ Registrar estudiante valida y crea
+ ✔ Estudiante inexistente devuelve 404
+ ✔ No existen rutas de login ni logout
+
+Example (Tests\Unit\Example)
+ ✔ That true is true
+
+OK (23 tests, 78 assertions)

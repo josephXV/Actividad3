@@ -1,0 +1,62 @@
+Evidencia Proyecto 5 (HTTP Basic) - ejecución real contra php artisan serve (puerto 8001, BASIC_AUTH_REQUIRE_HTTPS=true)
+detrás de herramientas/https-proxy.js (HTTPS, puerto 8443). Las credenciales se ocultan.
+
+### 0. Por qué HTTP Basic exige HTTPS: el encabezado se decodifica sin ninguna clave
+$ echo '<valor del encabezado Authorization: Basic ...>' | base64 -d
+admin@academica.test:<la contraseña aparece aquí en texto plano>
+
+### 1. Por HTTP (sin TLS): se rechaza antes de leer las credenciales (403)
+$ curl -H Accept: application/json -u admin@academica.test:<password> http://localhost:8001/api/me 
+{"message":"Acceso denegado.","error":"https_requerido","detalle":"HTTP Basic solo se acepta por HTTPS: las credenciales viajan en Base64, que no es cifrado."}
+HTTP 403
+
+### 2. /me con credenciales válidas por HTTPS (200)
+$ curl -k -H Accept: application/json -H Authorization: Basic <base64(correo:contraseña)> https://localhost:8443/api/me 
+{"user":{"id":1,"name":"Administrador Acad\u00e9mico","email":"admin@academica.test"},"autenticacion":{"mecanismo":"HTTP Basic","esquema":"Basic","realm":"api-academica","token":null,"https":true,"nota":"Las credenciales se verifican en cada solicitud; no hay sesi\u00f3n ni token."}}
+HTTP 200
+
+### 3. /estudiantes sin Authorization (401 + WWW-Authenticate)
+$ curl -k -i -H Accept: application/json https://localhost:8443/api/estudiantes 
+HTTP/1.1 401 Unauthorized
+host: localhost:8443
+connection: close
+x-powered-by: PHP/8.5.13
+cache-control: no-cache, private
+date: Tue, 01 Dec 2026 02:26:15 GMT
+content-type: application/json
+www-authenticate: Basic realm="api-academica", charset="UTF-8"
+access-control-allow-origin: *
+Transfer-Encoding: chunked
+
+{"message":"No autenticado: credenciales ausentes, inv\u00e1lidas o expiradas.","error":"credenciales_ausentes","detalle":"Falta el encabezado Authorization: Basic <credenciales>."}
+HTTP 401
+
+### 4. /estudiantes con contraseña incorrecta (401)
+$ curl -k -H Accept: application/json -u admin@academica.test:incorrecta https://localhost:8443/api/estudiantes 
+{"message":"No autenticado: credenciales ausentes, inv\u00e1lidas o expiradas.","error":"credenciales_invalidas","detalle":"Correo o contrase\u00f1a incorrectos."}
+HTTP 401
+
+### 5. Base64 inválido (400)
+$ curl -k -H Accept: application/json -H Authorization: Basic esto-no-es-base64!! https://localhost:8443/api/me 
+{"message":"Solicitud mal formada.","error":"credenciales_mal_formadas","detalle":"Las credenciales deben ser base64(\"correo:contrase\u00f1a\")."}
+HTTP 400
+
+### 6. Credencial sin ':' (400)
+$ curl -k -H Accept: application/json -H Authorization: Basic c2luZG9zcHVudG9z https://localhost:8443/api/me 
+{"message":"Solicitud mal formada.","error":"credenciales_mal_formadas","detalle":"Las credenciales deben ser base64(\"correo:contrase\u00f1a\")."}
+HTTP 400
+
+### 7. Esquema distinto de Basic (401)
+$ curl -k -H Accept: application/json -H Authorization: Bearer abc.def.ghi https://localhost:8443/api/me 
+{"message":"No autenticado: credenciales ausentes, inv\u00e1lidas o expiradas.","error":"esquema_invalido","detalle":"El encabezado Authorization debe usar el esquema Basic."}
+HTTP 401
+
+### 8. /materias con credenciales válidas (200)
+$ curl -k -H Accept: application/json -u admin@academica.test:<password> https://localhost:8443/api/materias 
+{"data":[{"id":5,"codigo":"ITI-305","nombre":"Redes de Computadoras","creditos":3,"created_at":"2026-12-01T02:25:51.000000Z","updated_at":"2026-12-01T02:25:51.000000Z"},{"id":3,"codigo":"ITI-413","nombre":"Programaci\u00f3n Orientada a Objetos","creditos":3,"created_at":"2026-12-01T02:25:51.000000Z","updated_at":"2026-12-01T02:25:51.000000Z"},{"id":2,"codigo":"ITI-522","nombre":"Bases de Datos II","creditos":4,"created_at":"2026-12-01T02:25:51.000000Z","updated_at":"2026-12-01T02:25:51.000000Z"},{"id":1,"codigo":"ITI-621","nombre":"Tecnolog\u00edas y Sistemas Web III","creditos":4,"created_at":"2026-12-01T02:25:51.000000Z","updated_at":"2026-12-01T02:25:51.000000Z"},{"id":4,"codigo":"ITI-714","nombre":"Seguridad Inform\u00e1tica","creditos":3,"created_at":"2026-12-01T02:25:51.000000Z","updated_at":"2026-12-01T02:25:51.000000Z"}],"total":5}
+HTTP 200
+
+### 9. La contraseña se guarda con hash (bcrypt) en la base de datos
+$ sqlite3 database/database.sqlite "select email, substr(password,1,7)||'...' from users"
+admin@academica.test | $2y$12$... (60 caracteres)
+docente@academica.test | $2y$12$... (60 caracteres)
