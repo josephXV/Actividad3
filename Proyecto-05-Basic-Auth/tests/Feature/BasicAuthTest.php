@@ -202,14 +202,21 @@ class BasicAuthTest extends TestCase
 
     // ------------------------------------------------------ HTTPS y límites
 
-    public function test_https_obligatorio_rechaza_http_y_acepta_https(): void
+    public function test_https_es_obligatorio_por_defecto(): void
     {
-        config(['basic_auth.require_https' => true]);
+        $this->assertTrue(config('basic_auth.require_https'));
 
-        $this->getJson('/api/me', $this->basic())
+        // Por HTTP se rechaza antes de mirar las credenciales (aquí ni se envían).
+        $this->getJson('http://localhost/api/me')
             ->assertForbidden()
-            ->assertJsonPath('error', 'https_requerido');
+            ->assertJsonPath('error', 'https_requerido')
+            ->assertHeaderMissing('WWW-Authenticate');
 
+        $this->getJson('http://localhost/api/estudiantes', $this->basic())
+            ->assertForbidden()
+            ->assertJsonMissingPath('data');
+
+        // Por HTTPS se atiende normalmente.
         $this->getJson('https://localhost/api/me', $this->basic())->assertOk();
     }
 

@@ -21,7 +21,7 @@
 
 ## Fila "Basic Auth" de Evidencias
 
-| Basic Auth | Capturas de la colección de Postman: [`Evidencias/05-Basic-Auth/`](Evidencias/05-Basic-Auth/) (resumen, autenticación, recursos, credenciales ausentes o inválidas, credenciales mal formadas) · pruebas automatizadas: [`05-Basic-Auth-tests.txt`](Evidencias/05-Basic-Auth-tests.txt) · curl (HTTP rechazado con 403, HTTPS aceptado, hash en la BD): [`05-Basic-Auth-curl.txt`](Evidencias/05-Basic-Auth-curl.txt) · **por HTTPS**: [`Evidencias/05-Basic-Auth-https/`](Evidencias/05-Basic-Auth-https/) |
+| Basic Auth | Capturas de la colección de Postman, **solo por HTTPS** con certificado verificado: [`Evidencias/05-Basic-Auth-https/`](Evidencias/05-Basic-Auth-https/) (resumen, autenticación, recursos, credenciales ausentes o inválidas, credenciales mal formadas) · pruebas automatizadas: [`05-Basic-Auth-tests.txt`](Evidencias/05-Basic-Auth-tests.txt) · curl (HTTP rechazado con 403 sin enviar credenciales, HTTPS verificado, hash en la BD): [`05-Basic-Auth-curl.txt`](Evidencias/05-Basic-Auth-curl.txt) |
 
 ## Preguntas de análisis
 
@@ -43,11 +43,13 @@ certificado, así que el encabezado `Authorization` no se puede leer ni alterar 
 Proyecto 5:
 
 - rechaza con **403** `https_requerido` cualquier solicitud que no llegue por HTTPS cuando
-  `BASIC_AUTH_REQUIRE_HTTPS=true` (activo por defecto en producción), **antes** de leer las
-  credenciales (`test_https_obligatorio_rechaza_http_y_acepta_https`). No se redirige a HTTPS porque
+  `BASIC_AUTH_REQUIRE_HTTPS=true` (valor por defecto), **antes** de leer las
+  credenciales (`test_https_es_obligatorio_por_defecto`). No se redirige a HTTPS porque
   la redirección llega tarde: la contraseña ya viajó en claro en la primera solicitud;
 - fuerza `https` en las URL generadas en producción (`URL::forceScheme('https')`);
-- nunca registra el encabezado `Authorization` en los logs.
+- nunca registra el encabezado `Authorization` en los logs;
+- toda su evidencia se generó por HTTPS verificando el certificado (`--cacert` /
+  `NODE_EXTRA_CA_CERTS`), sin desactivar la validación TLS.
 
 HTTPS protege el transporte, pero no resuelve las demás limitaciones (sin expiración, sin
 revocación, fuerza bruta), por eso se agregó también el límite de intentos fallidos.
