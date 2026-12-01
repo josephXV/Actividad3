@@ -11,7 +11,7 @@ una por cada mecanismo de autenticación. Cada carpeta es un proyecto Laravel **
 | [`Proyecto-01-Sanctum`](Proyecto-01-Sanctum/) | `api-academica-sanctum` | Token personal (Laravel Sanctum) | ✅ Implementado |
 | [`Proyecto-02-JWT`](Proyecto-02-JWT/) | `api-academica-jwt` | JSON Web Token (`firebase/php-jwt`) | ✅ Implementado |
 | [`Proyecto-03-Passport`](Proyecto-03-Passport/) | `api-academica-passport` | OAuth 2.0 (Laravel Passport) | ✅ Implementado |
-| [`Proyecto-04-API-Key`](Proyecto-04-API-Key/) | `api-academica-apikey` | API Key + middleware propio | 🕒 Base lista – pendiente |
+| [`Proyecto-04-API-Key`](Proyecto-04-API-Key/) | `api-academica-apikey` | API Key + middleware propio | ✅ Implementado |
 | [`Proyecto-05-Basic-Auth`](Proyecto-05-Basic-Auth/) | `api-academica-basic` | HTTP Basic Authentication | 🕒 Base lista – pendiente |
 
 El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
@@ -22,8 +22,8 @@ El reparto del trabajo entre integrantes está en [`partes.md`](partes.md).
 .
 ├── Proyecto-01-Sanctum/       # proyecto Laravel 13 completo
 ├── Proyecto-02-JWT/           # proyecto Laravel 13 completo (JWT)
-├── Proyecto-03-Passport/      # base común lista para agregar Passport
-├── Proyecto-04-API-Key/       # base común lista para agregar API Key
+├── Proyecto-03-Passport/      # OAuth 2.0 con Passport
+├── Proyecto-04-API-Key/       # API Key con middleware propio
 ├── Proyecto-05-Basic-Auth/    # base común lista para agregar HTTP Basic
 ├── Postman/                   # una colección por proyecto + entorno de ejemplo
 ├── herramientas/              # genera capturas de evidencia con Newman
@@ -47,7 +47,7 @@ Todo lo académico es idéntico en los cinco proyectos; lo único que cambia es 
 | Validación de `POST /estudiantes` (422) | `app/Http/Requests/StoreEstudianteRequest.php` |
 | Respuestas JSON uniformes para 401 y 404 | `bootstrap/app.php` |
 
-En los proyectos 2 a 5 las rutas académicas están envueltas temporalmente en
+En la base del Proyecto 5 las rutas académicas están envueltas temporalmente en
 `App\Http\Middleware\AutenticacionPendiente`, que **niega todo con 401** hasta que se
 implemente el mecanismo real (denegar por defecto: la base nunca expone datos sin protección).
 
@@ -67,6 +67,7 @@ implemente el mecanismo real (denegar por defecto: la base nunca expone datos si
 ## Requisitos
 
 - PHP 8.3 o superior (extensiones `pdo_sqlite`, `mbstring`, `openssl`)
+- **Passport requiere PHP 8.4.1 como mínimo** con las dependencias fijadas en su lock.
 - Composer 2
 - Laravel 13 (versión instalada: 13.44)
 - SQLite (por defecto) o MySQL/PostgreSQL
