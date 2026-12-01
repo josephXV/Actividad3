@@ -82,6 +82,19 @@ mientras cada integrante implementaba su mecanismo. Ya fue reemplazado en los ci
 
 ## Entregables y pruebas
 
+### Cómo revisar la entrega
+
+```bash
+git clone https://github.com/josephXV/Actividad3.git
+cd Actividad3
+```
+
+1. Abra el README del proyecto que desea evaluar. Prepare su `.env` local, instale las dependencias y migre una base SQLite independiente con datos de prueba. El README indica cómo generar cada credencial ficticia.
+2. Ejecute `php artisan test` desde la carpeta de ese proyecto. Para probar las solicitudes, inicie su backend y el proxy de la [guía HTTPS](herramientas/README.md#ejecutar-y-generar-evidencias-por-https). Use un solo proyecto a la vez en el puerto HTTPS `8443`.
+3. Importe la colección y el entorno Postman correspondientes. Configure los valores locales de prueba y ejecute la colección completa con el certificado de desarrollo agregado como CA de confianza. Las capturas, el reporte Newman y las pruebas automatizadas están enlazados abajo.
+
+### Proyectos y evidencias
+
 - [Sanctum](Proyecto-01-Sanctum/) · [colección](Postman/Sanctum.postman_collection.json) · [evidencias HTTPS](Comparacion/Evidencias/01-Sanctum-https/)
 - [JWT](Proyecto-02-JWT/) · [colección](Postman/JWT.postman_collection.json) · [evidencias HTTPS](Comparacion/Evidencias/02-JWT-https/)
 - [Passport](Proyecto-03-Passport/) · [colección](Postman/Passport.postman_collection.json) · [entorno](Postman/Passport.postman_environment.example.json) · [evidencias HTTPS](Comparacion/Evidencias/03-Passport/)
@@ -89,7 +102,7 @@ mientras cada integrante implementaba su mecanismo. Ya fue reemplazado en los ci
 - [HTTP Basic](Proyecto-05-Basic-Auth/) · [colección](Postman/Basic-Auth.postman_collection.json) · [evidencias HTTPS](Comparacion/Evidencias/05-Basic-Auth-https/)
 - [Tabla comparativa, doce respuestas y conclusión](Comparacion/Comparacion-mecanismos.md)
 
-Siga el README de cada proyecto para preparar sus credenciales ficticias, instalar las dependencias y migrar una base SQLite independiente. Después ejecute `php artisan test` desde esa carpeta. Las colecciones de Sanctum, JWT y Basic usan el [entorno común de ejemplo](Postman/Taller.postman_environment.example.json). La [guía de HTTPS y Newman](herramientas/README.md#ejecutar-y-generar-evidencias-por-https) explica cómo repetir las evidencias con verificación del certificado.
+Las colecciones de Sanctum, JWT y Basic usan el [entorno común de ejemplo](Postman/Taller.postman_environment.example.json). Las instrucciones de [Newman](herramientas/README.md#ejecutar-y-generar-evidencias-por-https) permiten repetir las mismas solicitudes y generar las evidencias desde la terminal.
 
 ## Seguridad
 
