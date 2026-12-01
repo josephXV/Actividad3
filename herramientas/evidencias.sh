@@ -19,24 +19,34 @@ SALIDA_NOMBRE="$1"; COLECCION="$2"; BASE_URL="$3"; shift 3
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 HERR="$RAIZ/herramientas"
 SALIDA="$RAIZ/Comparacion/Evidencias/$SALIDA_NOMBRE"
+ENTORNO="${EVIDENCIAS_ENTORNO:-$RAIZ/Postman/Taller.postman_environment.example.json}"
+umask 077
 TMP="$(mktemp -d)"
+trap 'rm -f -- "$TMP/run.json" "$TMP/reporte.html"; rmdir -- "$TMP"' EXIT
 mkdir -p "$SALIDA"
 
 [ -d "$HERR/node_modules/newman" ] || (cd "$HERR" && npm install --no-audit --no-fund)
 
-ENTORNO_ARGS=()
-[ -f "$RAIZ/Postman/Taller.postman_environment.example.json" ] && \
-  ENTORNO_ARGS=(-e "$RAIZ/Postman/Taller.postman_environment.example.json")
+if [ ! -f "$ENTORNO" ]; then
+  echo "No se encontró el entorno Postman: $ENTORNO" >&2
+  exit 1
+fi
 
-# La ejecución puede tener pruebas fallidas: igual se generan las evidencias.
-"$HERR/node_modules/.bin/newman" run "$RAIZ/$COLECCION" "${ENTORNO_ARGS[@]}" \
+# Si Newman alcanza a generar el reporte, se conserva la evidencia incluso cuando falla una prueba.
+ESTADO_NEWMAN=0
+"$HERR/node_modules/.bin/newman" run "$RAIZ/$COLECCION" -e "$ENTORNO" \
   --env-var "base_url=$BASE_URL" "$@" \
   -r cli,json,htmlextra \
   --reporter-json-export "$TMP/run.json" \
   --reporter-htmlextra-export "$TMP/reporte.html" \
   --reporter-htmlextra-title "Evidencias $SALIDA_NOMBRE" \
-  --reporter-htmlextra-browserTitle "Evidencias $SALIDA_NOMBRE" || true
+  --reporter-htmlextra-browserTitle "Evidencias $SALIDA_NOMBRE" || ESTADO_NEWMAN=$?
+
+if [ ! -s "$TMP/run.json" ]; then
+  echo "Newman no generó un reporte de ejecución." >&2
+  exit 1
+fi
 
 node "$HERR/render-evidencias.js" "$RAIZ/$COLECCION" "$TMP/run.json" "$TMP/reporte.html" "$SALIDA" "$SALIDA_NOMBRE"
-rm -rf "$TMP"
 echo "Evidencias generadas en Comparacion/Evidencias/$SALIDA_NOMBRE"
+exit "$ESTADO_NEWMAN"

@@ -1,0 +1,4 @@
+Proyecto 03 — PHPUnit con PHP 8.5.11 y SQLite en memoria.
+La suite generó su par RSA en memoria. La instalación de prueba carecía de claves Passport preexistentes.
+
+{"tool":"phpunit","result":"passed","tests":8,"passed":8,"assertions":18,"duration_ms":1101}

@@ -35,32 +35,34 @@ Sistema de Biblioteca
 
 ## 2. Instalación y configuración
 
+Use **PHP 8.4.1 o superior**, Composer 2, SQLite y las extensiones `pdo_sqlite`, `mbstring`, `openssl` y `sodium`. Las versiones fijadas para este proyecto requieren ese mínimo de PHP. `composer check-platform-reqs --lock` permite comprobar el entorno.
+
 ```bash
 cd Proyecto-03-Passport
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
+php -r "is_file('database/database.sqlite') || touch('database/database.sqlite');"
 php artisan migrate --seed
-php artisan config:clear
 php artisan passport:keys
 php artisan passport:client --client --name="Sistema de Biblioteca"
-php artisan serve --port=8001
+php artisan serve --host=127.0.0.1 --port=8003
 ```
 
-Passport requiere las claves RSA en `storage/oauth-private.key` y `storage/oauth-public.key`.
-Estas claves y `database/database.sqlite` están ignoradas por Git. Si se regeneran las claves, los
-tokens emitidos anteriormente dejan de ser válidos.
+En PowerShell puede copiar el archivo con `Copy-Item .env.example .env`. Passport genera las claves RSA en `storage/oauth-private.key` y `storage/oauth-public.key`. El alta del cliente muestra el identificador y el secreto de prueba. Conserve ambos en su entorno local. Las claves RSA, la base SQLite y el archivo `.env` quedan fuera de Git. [Instalación y claves de Passport](https://laravel.com/docs/13.x/passport)
+
+### Demostración por HTTPS
+
+Mantenga el servidor de la API en loopback y use HTTPS en el cliente. Desde la raíz del repositorio, genere el certificado de desarrollo y levante el proxy en otra terminal.
 
 ```bash
-php artisan passport:keys --force
-php artisan passport:purge
-php artisan migrate:fresh --seed
-php artisan passport:client --client --name="Sistema de Biblioteca"
+bash herramientas/https-cert.sh
+node herramientas/https-proxy.js 8443 8003
 ```
 
-`migrate:fresh --seed` solo debe ejecutarse sobre la base local de desarrollo y se utiliza aquí
-para recrear luego el cliente OAuth.
+El endpoint del evaluador local es `https://127.0.0.1:8443`. Para Postman, agregue `herramientas/.certs/localhost.crt` como certificado CA de confianza y conserve habilitada la verificación TLS. En producción use el certificado válido del dominio y limite el acceso al backend al proxy de confianza. [Agregar un certificado CA en Postman](https://learning.postman.com/docs/use/send-requests/authorization/certificates/#add-a-ca-certificate)
+
+### Vigencia y scopes
 
 La expiración y los scopes se configuran en `app/Providers/AppServiceProvider.php`:
 
@@ -68,6 +70,8 @@ La expiración y los scopes se configuran en `app/Providers/AppServiceProvider.p
 Passport::tokensExpireIn(now()->addHour());
 Passport::tokensCan([...]);
 ```
+
+Cada ruta exige el scope correspondiente. Para la demostración, un mismo cliente solicita un token de lectura y, por separado, un token con los permisos necesarios para probar el alta y las demás consultas. En un entorno institucional, la política de asignación debe limitar qué scopes puede solicitar cada cliente registrado.
 
 ## 3. Rutas
 
@@ -87,7 +91,7 @@ binding, por lo que una solicitud sin autenticación recibe 401 y no intenta car
 
 ## 4. Solicitudes y respuestas
 
-**Token de solo lectura:**
+**Token de solo lectura por HTTPS.** La solicitud se envía al host `127.0.0.1:8443` del proxy local.
 
 ```http
 POST /oauth/token
@@ -134,45 +138,51 @@ Códigos HTTP:
 - **Validar:** Passport verifica firma, vigencia, cliente y revocación; el middleware también
   verifica los scopes.
 - **Expirar:** `Passport::tokensExpireIn(now()->addHour())` produce una vigencia real de una hora.
+- **Renovar:** Client Credentials obtiene otro access token autenticando al cliente en `/oauth/token`. Este flujo no emite un refresh token.
 - **Revocar:** `POST /api/logout` marca el access token actual como revocado.
 - **Comprobación posterior:** el mismo token obtiene 401 después de revocarlo.
+- **Rotar claves RSA:** regenerarlas con `php artisan passport:keys --force` invalida los tokens firmados con las claves anteriores. Use este procedimiento cuando corresponda rotar la clave de firma del servidor.
 
 ## 6. Pruebas
 
-Suite: `tests/Feature/PassportAuthTest.php`. Las pruebas usan SQLite `:memory:` mediante
-`phpunit.xml`, sin modificar la base de desarrollo.
+La suite `tests/Feature/PassportAuthTest.php` usa SQLite en memoria y genera sus propias claves RSA de prueba. Puede ejecutarse después de instalar las dependencias, con la configuración local de Laravel disponible. Las pruebas usan un cliente temporal por caso.
 
 ```bash
 php artisan test
 ```
 
-Se verifican emisión real, acceso válido, ausencia de token, token inválido, token expirado,
-scope insuficiente, revocación y rechazo posterior.
+Se verifican emisión real, acceso válido, ausencia de token, token inválido, token expirado, scope insuficiente, revocación y rechazo posterior. Consulte la [salida de la suite](../Comparacion/Evidencias/03-Passport-tests.txt).
 
-Colección: `Postman/Passport.postman_collection.json`. Ejecutar con el servidor en el puerto 8001:
+### Postman y Newman
+
+Importe la [colección Passport](../Postman/Passport.postman_collection.json) y el [entorno de ejemplo](../Postman/Passport.postman_environment.example.json). Seleccione el entorno y asigne `client_id` y `client_secret` del cliente de prueba. `base_url` debe terminar en `/api`. La colección calcula el origen de `/oauth/token` a partir de ese valor y guarda los tokens de la ejecución para probar autorización y revocación.
+
+Ejecute las carpetas en orden. La prueba de expiración está en PHPUnit. Para reproducir por CLI desde la raíz, guarde el entorno con los valores locales como `Postman/Passport.postman_environment.local.json`, que Git ignora.
 
 ```bash
-node herramientas/node_modules/newman/bin/newman.js run \
+npm install --prefix herramientas
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  node herramientas/node_modules/newman/bin/newman.js run \
   Postman/Passport.postman_collection.json \
-  --env-var base_url=http://127.0.0.1:8001/api \
-  --env-var client_id=<id> --env-var client_secret=<secret>
+  -e Postman/Passport.postman_environment.local.json
 ```
 
 ## 7. Evidencias
 
+Las [capturas y el reporte](../Comparacion/Evidencias/03-Passport/) muestran la emisión y la identidad del cliente, el acceso autorizado, el rechazo por scopes insuficientes y la revocación sobre HTTPS. Para regenerarlos instale primero Chromium para Playwright (`npm exec --prefix herramientas -- playwright install chromium`). Ejecute desde la raíz con el backend y el proxy activos.
+
 ```bash
-bash herramientas/evidencias.sh 03-Passport \
-  Postman/Passport.postman_collection.json \
-  http://127.0.0.1:8001/api \
-  --env-var client_id=<id> \
-  --env-var client_secret=<secret>
+NODE_EXTRA_CA_CERTS="$PWD/herramientas/.certs/localhost.crt" \
+  EVIDENCIAS_ENTORNO="$PWD/Postman/Passport.postman_environment.local.json" \
+  bash herramientas/evidencias.sh 03-Passport \
+  Postman/Passport.postman_collection.json https://127.0.0.1:8443/api
 ```
 
-Las evidencias quedan en `Comparacion/Evidencias/03-Passport/`.
+Compruebe que el reporte indique cero solicitudes, scripts y aserciones fallidas y que el secreto y los tokens estén ocultos antes de versionar las evidencias.
 
 ## 8. Seguridad
 
-- Usar HTTPS en entornos reales; el `client_secret` y el access token son credenciales portadoras.
+- Usar HTTPS en toda solicitud que transmita el `client_secret` o el access token, incluso en la demostración.
 - No guardar credenciales reales ni tokens en JSON, capturas, reportes, commits o logs.
 - No usar Password Grant.
 - Rotar el `client_secret` si se expone y revocar tokens comprometidos.
