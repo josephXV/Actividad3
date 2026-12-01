@@ -1,0 +1,1108 @@
+{
+ "info": {
+  "name": "Proyecto 2 - JWT (api-academica-jwt)",
+  "description": "Pruebas del Proyecto 2 (JSON Web Token con firebase/php-jwt). Configure base_url, email y password en el entorno (no se incluyen contraseñas ni claves reales). La prueba de expiración necesita la variable secreta jwt_secret con el mismo valor de JWT_SECRET del .env LOCAL; si no se configura, genere un token expirado poniendo JWT_TTL=1 en el .env y esperando un minuto.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "auth": {
+  "type": "bearer",
+  "bearer": [
+   {
+    "key": "token",
+    "value": "{{token}}",
+    "type": "string"
+   }
+  ]
+ },
+ "item": [
+  {
+   "name": "1. Autenticación",
+   "item": [
+    {
+     "name": "Login - credenciales correctas",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "login"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "const t = pm.response.json().access_token;",
+         "pm.test('Devuelve un JWT (3 partes)', () => pm.expect(t.split('.')).to.have.length(3));",
+         "pm.environment.set('token', t);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login - contraseña incorrecta",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "login"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"incorrecta\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login - sin datos (validación)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "login"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me - JWT válido",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "pm.test('Incluye sub y exp', () => { const j = pm.response.json(); pm.expect(j.token.sub).to.exist; pm.expect(j.token.expires_at).to.exist; });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "2. Recursos académicos",
+   "item": [
+    {
+     "name": "Listar estudiantes",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Consultar estudiante 1",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes/1",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes",
+        "1"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Consultar estudiante inexistente",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes/9999",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes",
+        "9999"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 404', () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar estudiante",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellidos\": \"Mora Solís\",\n  \"correo\": \"ana.mora.{{$timestamp}}@academica.test\",\n  \"identificacion\": \"1-{{$timestamp}}\",\n  \"fecha_nacimiento\": \"2003-05-10\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 201', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar estudiante - datos inválidos",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"nombre\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 422', () => pm.response.to.have.status(422));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Listar materias",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/materias",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "materias"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Listar matrículas",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/matriculas",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "matriculas"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3. Credenciales ausentes o inválidas",
+   "item": [
+    {
+     "name": "Estudiantes - sin Authorization",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('error = token_ausente', () => pm.expect(pm.response.json().error).to.eql('token_ausente'));",
+         "pm.test('Incluye WWW-Authenticate', () => pm.response.to.have.header('WWW-Authenticate'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Materias - sin Authorization",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/materias",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "materias"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me - texto que no es JWT",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "esto-no-es-un-jwt",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('error = token_invalido', () => pm.expect(pm.response.json().error).to.eql('token_invalido'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me - un carácter del token modificado",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_alterado}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "// Cambia un carácter en medio del payload del JWT guardado en el login",
+         "const p = pm.environment.get('token').split('.');",
+         "const i = Math.floor(p[1].length / 2);",
+         "p[1] = p[1].substring(0, i) + (p[1][i] === 'A' ? 'B' : 'A') + p[1].substring(i + 1);",
+         "pm.environment.set('token_alterado', p.join('.'));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Estudiantes - firma con otra clave",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/estudiantes",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "estudiantes"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_otra_clave}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "function b64url(wordArray) { return CryptoJS.enc.Base64.stringify(wordArray).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+         "function firmar(payload, clave) {",
+         "  const h = b64url(CryptoJS.enc.Utf8.parse(JSON.stringify({ typ: 'JWT', alg: 'HS256' })));",
+         "  const p = b64url(CryptoJS.enc.Utf8.parse(JSON.stringify(payload)));",
+         "  return h + '.' + p + '.' + b64url(CryptoJS.HmacSHA256(h + '.' + p, clave));",
+         "}",
+         "const ahora = Math.floor(Date.now() / 1000);",
+         "// Mismo formato y claims válidos, pero firmado con una clave que el servidor no conoce",
+         "pm.environment.set('token_otra_clave', firmar({ iss: 'api-academica-jwt', sub: '1', iat: ahora, nbf: ahora, exp: ahora + 3600, jti: pm.variables.replaceIn('{{$guid}}') }, 'clave-falsa-de-un-atacante-0123456789abcdef'));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('error = firma_invalida', () => pm.expect(pm.response.json().error).to.eql('firma_invalida'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "4. Expiración",
+   "item": [
+    {
+     "name": "Me - token expirado",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_expirado}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Requiere la variable secreta jwt_secret (igual a JWT_SECRET del .env local, solo para pruebas). Alternativa: JWT_TTL=1, hacer login, esperar más de un minuto y usar ese token."
+     },
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "function b64url(wordArray) { return CryptoJS.enc.Base64.stringify(wordArray).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+         "function firmar(payload, clave) {",
+         "  const h = b64url(CryptoJS.enc.Utf8.parse(JSON.stringify({ typ: 'JWT', alg: 'HS256' })));",
+         "  const p = b64url(CryptoJS.enc.Utf8.parse(JSON.stringify(payload)));",
+         "  return h + '.' + p + '.' + b64url(CryptoJS.HmacSHA256(h + '.' + p, clave));",
+         "}",
+         "const ahora = Math.floor(Date.now() / 1000);",
+         "const clave = pm.environment.get('jwt_secret');",
+         "if (clave) {",
+         "  // Firmado con la clave correcta, pero con exp de hace una hora",
+         "  pm.environment.set('token_expirado', firmar({ iss: 'api-academica-jwt', sub: '1', iat: ahora - 7200, nbf: ahora - 7200, exp: ahora - 3600, jti: pm.variables.replaceIn('{{$guid}}') }, clave));",
+         "} else { console.warn('Configure jwt_secret o asigne token_expirado manualmente'); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('error = token_expirado', () => pm.expect(pm.response.json().error).to.eql('token_expirado'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "5. Renovación y revocación",
+   "item": [
+    {
+     "name": "Login - token A",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "login"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "const t = pm.response.json().access_token;",
+         "pm.test('Devuelve un JWT (3 partes)', () => pm.expect(t.split('.')).to.have.length(3));",
+         "pm.environment.set('token', t);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login - token B",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "login"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "const t = pm.response.json().access_token;",
+         "pm.test('Devuelve un JWT (3 partes)', () => pm.expect(t.split('.')).to.have.length(3));",
+         "pm.environment.set('token_b', t);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Logout - revoca solo token A",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/logout",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "logout"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me con token A revocado (401)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('error = token_revocado', () => pm.expect(pm.response.json().error).to.eql('token_revocado'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me con token B (sigue activo, 200)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_b}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Refresh con token B",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/refresh",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "refresh"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_b}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));",
+         "pm.environment.set('token_b_viejo', pm.environment.get('token_b'));",
+         "pm.environment.set('token_b', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me con token B viejo (revocado, 401)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_b_viejo}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 401', () => pm.response.to.have.status(401));",
+         "pm.test('error = token_revocado', () => pm.expect(pm.response.json().error).to.eql('token_revocado'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me con token renovado (200)",
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "me"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_b}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('Código 200', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

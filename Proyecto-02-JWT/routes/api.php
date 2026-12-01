@@ -1,22 +1,27 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EstudianteController;
 use App\Http\Controllers\Api\MateriaController;
 use App\Http\Controllers\Api\MatriculaController;
-use App\Http\Middleware\AutenticacionPendiente;
+use App\Http\Middleware\AutenticarJwt;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| BASE COMÚN - rutas académicas
+| Proyecto 2 - JSON Web Token (firebase/php-jwt)
 |--------------------------------------------------------------------------
-| PENDIENTE (ver PARTES.md en la raíz del repositorio):
-|  1. Agregar las rutas públicas del mecanismo (p. ej. POST /login).
-|  2. Reemplazar AutenticacionPendiente por el middleware real.
-|  3. Agregar POST /logout (si aplica) y GET /me.
 */
 
-Route::middleware(AutenticacionPendiente::class)->group(function () {
+// Ruta pública (con límite de intentos para mitigar fuerza bruta).
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// Rutas protegidas: requieren "Authorization: Bearer <jwt>".
+Route::middleware(AutenticarJwt::class)->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/refresh', [AuthController::class, 'refresh']);
+    Route::get('/me', [AuthController::class, 'me']);
+
     Route::get('/estudiantes', [EstudianteController::class, 'index']);
     Route::get('/estudiantes/{estudiante}', [EstudianteController::class, 'show']);
     Route::post('/estudiantes', [EstudianteController::class, 'store']);
